@@ -1,11 +1,9 @@
-# 'brew tap'
-tap "buo/cask-upgrade"
-tap "anomalyco/tap"
-tap "saulpw/vd"
+# No third-party taps: everything comes from homebrew-core/cask so Homebrew's tap trust never blocks bundle.
+# Upgrade casks with: brew upgrade --cask --greedy
 # set arguments for all 'brew install --cask' commands
 cask_args appdir: "~/Applications" # , require_sha: true # Require_sha is causing google, amazon, miro to fail
 
-# Install UI basic tools
+# Install UI basic tools (mas below installs App Store apps)
 cask "iterm2"          # Improved terminal
 cask "arc"             # Arc Browser, Chromium based, with good UI and privacy focus
 cask "synology-drive"  # 2-direction sync with NAS
@@ -14,13 +12,15 @@ brew "mas"             # Install from Appstore via Terminal
 cask "spacelauncher"   # App launcher with Space key
 
 # Fonts
+cask "font-fira-mono"  # Fira Mono font
+cask "font-fira-mono-nerd-font"  # Fira Mono with Nerd Font icons
 cask "font-meslo-lg-nerd-font"  # Nerd Fonts v3 Meslo, used as iTerm2 terminal font (icons for yazi/eza/fzf/p10k)
 
 # Install basic tools for improved terminal
 brew "tmux"                # Improved screen
 brew "git"
 brew "neovim"              # Install neovim
-brew "git-delta"           # Syntax highlighting for lazygit
+brew "git-delta"           # Git pager with syntax highlighting (config/git) and diff view for lazygit
 brew "lazygit"             # Terminal UI for git 
 brew "tldr"                # Improved man
 brew "wget"
@@ -34,12 +34,13 @@ brew "fd"                  # Easy find
 brew "ripgrep"             # Improved grep
 brew "ddgr"                # DuckDuckGo search from terminal
 brew "w3m"                 # Terminal web browser (for reading search results)
-brew "knqyf263/pet/pet"    # CLI snippet manager
+brew "pet"                 # CLI snippet manager
 brew "gawk"                # Needed by some installers
 
 # AI tools
 cask "claude-code"    # Claude code
-brew "anomalyco/tap/opencode" # Opencode repo for faster updates
+cask "copilot-cli"    # GitHub Copilot CLI
+brew "opencode"        # OpenCode coding agent
 brew "ollama"         # Run LLMs locally
 brew "herdr"          # Agent multiplexer (config/herdr); formula ships zsh completion
 # cask "lm-studio"    # GUI for running local LLMs
@@ -68,8 +69,8 @@ brew "age"                 # File encryption
 # Network & performance
 brew "wakeonlan"           # Wake on lan
 brew "bandwhich"           # Network utilization by process
-brew "iperf"               # Measure max TCP/UDP bandwidth
-brew "iperf3"              # Measure max TCP/UDP bandwidth
+brew "iperf"               # Measure max TCP/UDP bandwidth (iperf2)
+brew "iperf3"              # Measure max TCP/UDP bandwidth (iperf3, not compatible with iperf2)
 brew "nmap"                # Network scanner
 brew "speedtest-cli"       # Network speed test
 brew "gping"               # Plot ping in terminal
@@ -82,20 +83,21 @@ brew "btop"                # Much cooler top
 brew "zenith"              # Like btop but in Rust
 brew "hyperfine"           # Process performance measurement
 brew "pstree"              # Show running processes as tree (pstree -p to show pids)
-brew "procs"               # Service monitoring system and time series database
+brew "procs"               # Modern ps replacement (process viewer)
 cask "stats"               # Productivity system status
 #brew "htop"                # Improved top
 #brew "bottom"              # System activity monitoring, memory, network, PCU, temp (btm)
 #brew "glances"             # Holistic system monitoring
 
 # Multimedia editing
-#cask "imagemagick" # Command line image manipulation
+brew "imagemagick"  # Command line image manipulation
 brew "exiftool"       # Read and write meta information in files, e.g.  exiftool -all= file.jpg to remove all metadata
 brew "ffmpeg"         # Multimedia framework for processing of multimedia files
 brew "exiv2"          # EXIF and IPTC metadata manipulation tool / Used by fclones
 cask "geotag"         # Edit geodata of pictures
 brew "viu"            # Picture viewer within iTerm
 brew "mcat"           # Multimedia cat
+brew "mdcat"          # Show markdown documents in the terminal
 cask "vlc" # Multimedia player
 cask "iina" # Modern video player 
 cask "gimp" # Image manipulation
@@ -107,10 +109,11 @@ brew "pdfgrep"        # Grep pdf files
 brew "poppler"        # Pdf to text
 #brew "mactex"        # LaTeX distribution for MacOS
 brew "tectonic"       # LaTeX engine that is easy to install and use, alternative to mactex
+brew "typst"          # Markup-based typesetting system
 
 # Data editing
 brew "nushell"     # Shell for structural/table-based data editing and pipes
-brew "saulpw/vd/visidata"  # Install saulpw/vd/visidata # Editing spreadsheets in Terminal
+brew "visidata"    # Editing spreadsheets in Terminal (homebrew-core; the saulpw/vd tap is no longer needed)
 brew "jq"          # Commandline JSON processor
 #brew "jless"       # JSON command line viewer
 brew "fx"          # JSON viewer
@@ -130,6 +133,11 @@ brew "just"        # Better make to save project commands
 brew "universal-ctags"     # ctags parser for tags in Vim
 brew "direnv"      # Per-directory environment variables
 brew "stow"        # Symlink manager for dotfiles
+brew "go"          # Go language
+brew "rust"        # Rust language
+brew "atac"        # Terminal API client (Postman-like)
+brew "playwright-cli" # Playwright CLI: record code, inspect selectors, screenshots
+brew "podman-compose" # docker-compose for podman
 
 
 # Quick Look Plugins
@@ -148,12 +156,12 @@ cask "quicklook-video" # Thumbnails, static previews, cover art and metadata for
 # Install more cask tools
 cask "flux-app" # Monitor color adjustment based on daytime
 cask "logseq" # Notes taking, local files
-# cask "slack" # Team messaging
+# cask "slack" # Team messaging / installed via the local MDM tools, not Homebrew
 cask "miro" # Online whiteboard
 cask "obsidian" # Notes taking, local files
 cask "notion" # Notes taking
-cask "webex" # Video communication and virtual meeting platform
 cask "zoom" # Video communication and virtual meeting platform
+cask "windows-app" # Remote desktop client for RDP
 cask "zen" # Privacy focused browser (Mozilla based)
 cask "vivaldi" # Customizable browser (Chromium based)
 # cask "cheatsheet" # Show shortcuts on screen # DEPRECATED - discontinued upstream
@@ -163,11 +171,10 @@ cask "appcleaner" # Uninstall apps and remove all related files
 # cask "spotify"
 # cask "spaceid" # Space ID in the menu bar
 # cask "dropzone" # Productivity drag/drop / not used recently
-# cask "monitorcontrol" ("betterdisplay") # External monitor control
+cask "betterdisplay" # External monitor control (replaces monitorcontrol)
 # cask "amazon-photos"
 # cask "android-file-transfer"
-# cask "tunnelbear" # Command line image manipulation
-# cask "protonvpn" # Command line image manipulation
+# cask "protonvpn" # VPN client
 # cask "digikam" # Pictures and album management
 # cask "sweet-home3d" # Interior design and plan
 #cask "hiddenbar"      # Hide icons in topbar -> TODO: muss aus dem Appstore gezogen werden
@@ -176,14 +183,12 @@ cask "appcleaner" # Uninstall apps and remove all related files
 
 # Apps from Appstore
 # mas "HomeAtmo : Der Netatmo client", id: 1359795390  # HomeAtmo Lite (no brew alternative, use my.netatmo.com)
-mas "Mini Calendar", id: 1088779979 # Mini Calendar for the top bar
 # mas "Memory Diag", id: 748212890 # Memory diag widget (use btop/htop/glances instead)
-cask "windows-app" # Remote desktop client for RDP
 # mas "Color Picker", id: 1545870783 # Apple color picker for menubar (use Digital Color Meter in /Applications/Utilities/ or brew install pastel)
 # mas "HomeAtmo Lite : Der Netatmo client", id: 1437630108  # HomeAtmo Lite
 # mas "Quick Calendar", id: 1004514425   # QuickCal for widget in notification center
-# mas "Brother P-touch Editor", id: 1453365242  # Brothere P Touch
-# mas "We Love Lights für Philips Hue", id: 1479422551  # Brothere P Touch
-# mas "Hue in the Menu", id: 1534707384  # Hue App or we love lights
+# mas "Brother P-touch Editor", id: 1453365242  # Label printer editor
+# mas "We Love Lights für Philips Hue", id: 1479422551  # Philips Hue light control
+# mas "Hue in the Menu", id: 1534707384  # Philips Hue control from the menu bar (alternative to We Love Lights)
 # mas "JustStream", id: 1474804779  # Juststream for file to Chromecast streaming
 # mas "Meeter for Zoom, Teams & Co", id: 1510445899   # Meeter to join meetings from menubar / Not used
