@@ -3,211 +3,47 @@ name: team-init
 description: Create the .agents/ workspace (concept, design, architecture, backlog, tickets, status) for the multi-agent product team workflow. Use only after Bob has agreed to use the product team workflow for a new product.
 ---
 
-# Project Initialization Skill
+# Product team workspace setup
 
-Initialize the `.agents/` directory structure and template files for managing a software project with the autonomous product team (product designer, software architect, product manager, developers, QA).
+Create the `.agents/` directory in the current project for the product team (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer).
 
-## Usage
+## Templates (single source)
 
-Invoke this skill when starting a new software project that will use the product team workflow:
+`templates/` next to this file holds the only copy of every document structure the team uses:
 
-```
-"Initialize agent project workflow"
-"Set up project team"
-"Create .agents directory"
-```
+| Template | Becomes | Owner |
+|---|---|---|
+| `concept.md` | `.agents/concept.md` | product-designer |
+| `design.md` | `.agents/design.md` | ux-ui-designer |
+| `architecture.md` | `.agents/architecture.md` | software-architect |
+| `adr.md` | `.agents/decisions/NNN-title.md` | software-architect |
+| `backlog.md` | `.agents/backlog.md` | product-manager |
+| `ticket.md` | `.agents/tickets/TICKET-NNN.md` | product-manager |
+| `status.md` | `.agents/status.md` | team-status skill |
 
-## Directory Structure Created
-
-```
-.agents/
-├── concept.md              # Product Designer output (template)
-├── architecture.md         # Software Architect output (template)
-├── backlog.md             # Product Manager: master ticket list (template)
-├── status.md              # Current project status dashboard
-├── tickets/               # Individual ticket files
-│   └── .gitkeep
-└── decisions/             # Architecture Decision Records (ADRs)
-    └── .gitkeep
-```
+The agents read the copies in `.agents/templates/`, so the project stays self-contained and works with any agent CLI. Change a structure only here; existing projects keep their copy until `team-init` refreshes it.
 
 ## Process
 
-1. Confirm we're in a suitable project directory (not the home directory). If `.agents/` already exists, ask whether to overwrite or abort.
-2. Create the structure: `mkdir -p .agents/tickets .agents/decisions`.
-3. Write the template files below into `.agents/`.
-4. Initialize git if it isn't already a repo (`git init 2>/dev/null || true`, continuing regardless of outcome — git is optional), then stage but don't commit: `git add .agents/`.
-5. Display:
+1. Confirm the current directory is a project (not `$HOME`). If `.agents/` already exists, ask Bob whether to refresh only `.agents/templates/` (keeps all documents) or abort.
+2. Create `.agents/templates/`, `.agents/tickets/` and `.agents/decisions/`; add a `.gitkeep` to `tickets/` and `decisions/`.
+3. Copy every file from this skill's `templates/` dir into `.agents/templates/`.
+4. Create `.agents/status.md` from `templates/status.md` with the current date and time. Do not create the other documents: each owning agent creates its file from the template when its phase starts.
+5. If the directory is not a git repo, ask whether to run `git init`. Stage `.agents/`, but do not commit.
+6. Tell Bob:
    ```
-   ✅ Project initialized with agent team workflow!
+   ✅ Product team workspace created in .agents/
 
-   Next steps:
-   1. Start the concept phase:
-      "I want to discuss my project idea with the product designer"
-
-   2. Or manually edit .agents/concept.md if you have a clear concept
-
-   Project structure:
-   - .agents/concept.md - Product vision and user stories
-   - .agents/architecture.md - Technical design
-   - .agents/backlog.md - Ticket list
-   - .agents/status.md - Project dashboard
+   Next: "I want to discuss my project idea with the product designer"
+   Track progress: "Show project status"
    ```
 
-## Templates
-
-### .agents/concept.md
-
-```markdown
-# Project Concept: [Project Name]
-
-> **Status**: 🔄 In Progress
-> **Phase**: Concept
-> **Last Updated**: [Date]
-
-This file will be filled in by the product-designer agent through discovery conversations.
-
-To start the concept phase, say:
-"I want to discuss my project idea with the product designer"
-
----
-
-## Vision
-[To be filled in]
-
-## Problem Statement
-[To be filled in]
-
-## User Stories
-[To be filled in]
-
-## Success Criteria
-[To be filled in]
-
-## Constraints
-[To be filled in]
-
-## Out of Scope (v1)
-[To be filled in]
-```
-
-### .agents/architecture.md
-
-```markdown
-# Architecture: [Project Name]
-
-> **Status**: ⏳ Pending (waiting for concept approval)
-> **Phase**: Architecture
-> **Last Updated**: [Date]
-
-This file will be filled in by the software-architect agent after concept is approved.
-
----
-
-## Tech Stack Decision
-[To be filled in]
-
-## System Components
-[To be filled in]
-
-## Data Model
-[To be filled in]
-
-## API/Interface Design
-[To be filled in]
-
-## Non-Functional Requirements
-[To be filled in]
-
-## Architecture Decision Records
-See `.agents/decisions/` for detailed ADRs.
-```
-
-### .agents/backlog.md
-
-```markdown
-# Project Backlog: [Project Name]
-
-> **Status**: ⏳ Pending (waiting for architecture approval)
-> **Phase**: Planning
-> **Last Updated**: [Date]
-
-This file will be filled in by the product-manager agent after architecture is approved.
-
----
-
-## Sprint 1: Foundation
-[To be filled in]
-
-## Ticket Dependencies
-[To be filled in]
-```
-
-### .agents/status.md
-
-```markdown
-# Project Status Dashboard
-
-**Last Updated**: [Current Date and Time]
-
----
-
-## Current Phase
-
-🔄 **CONCEPT** - Product design and requirements gathering
-
----
-
-## Phase Progress
-
-| Phase         | Status      | Document           |
-|---------------|-------------|--------------------|
-| Concept       | 🔄 In Progress | concept.md      |
-| Architecture  | ⏳ Pending     | architecture.md |
-| Planning      | ⏳ Pending     | backlog.md      |
-| Development   | ⏳ Pending     | tickets/*.md    |
-| Delivery      | ⏳ Pending     | -               |
-
----
-
-## Tickets Summary
-
-**Total**: 0
-**Ready**: 0
-**In Progress**: 0
-**Dev Complete**: 0
-**QA Pass**: 0
-**Blocked**: 0
-
----
-
-## Next Actions
-
-1. Start product discovery:
-   - "I want to discuss my project idea with the product designer"
-2. Once concept is approved:
-   - Transition to architecture phase
-3. Track progress:
-   - Use "Show project status" to see updates
-
----
-
-## Quick Commands
-
-- `"Show project status"` - Refresh this dashboard
-- `"Move to [phase] phase"` - Transition between phases (requires approval)
-- `"Get next ticket"` - Find next available development task
-```
-
-### .agents/tickets/.gitkeep
+## Resulting structure
 
 ```
-# This directory will contain individual ticket files (TICKET-001.md, TICKET-002.md, etc.)
-```
-
-### .agents/decisions/.gitkeep
-
-```
-# This directory will contain Architecture Decision Records (ADRs)
-# Format: NNN-title.md (e.g., 001-database-choice.md)
+.agents/
+├── status.md          # project dashboard (team-status keeps it current)
+├── templates/         # copies of this skill's templates/
+├── tickets/           # TICKET-NNN.md, created by product-manager
+└── decisions/         # NNN-title.md ADRs, created by software-architect
 ```

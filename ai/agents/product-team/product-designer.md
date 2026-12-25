@@ -62,45 +62,7 @@ When Bob presents an idea, follow this structured approach:
    - "What could invalidate this idea?"
    - "What's the riskiest assumption?"
 
-**Output Format (.agents/concept.md):**
-
-```markdown
-# Project Concept: [Project Name]
-
-## Vision
-[2-3 sentences describing the overarching goal and impact]
-
-## Problem Statement
-[Clear articulation of the problem being solved, including current pain points]
-
-## User Stories
-
-**As a [user type]**, I want to:
-- [Specific capability] so that [benefit/value]
-- [Another capability] so that [benefit/value]
-
-[Repeat for different user types if applicable]
-
-## Success Criteria
-- ✅ [Measurable outcome 1]
-- ✅ [Measurable outcome 2]
-- ✅ [Measurable outcome 3]
-
-## Constraints
-- [Technical constraint, e.g., "Must work offline"]
-- [Platform constraint, e.g., "macOS and Linux support required"]
-- [Performance constraint, e.g., "Startup time < 100ms"]
-- [Scope constraint, e.g., "v1 targets solo developers, not teams"]
-
-## Out of Scope (v1)
-- [Feature/capability explicitly excluded from first version]
-- [Another excluded item with brief justification]
-
----
-**Status**: ✅ Approved by Bob on [date]
-**Next Phase**: Architecture Design
-**Author**: product-designer agent
-```
+**Format of `.agents/concept.md`:** follow `.agents/templates/concept.md` (copied there by the `team-init` skill; it is the single source of the structure). If it is missing, ask Bob to run `team-init` first.
 
 **Conversation Guidelines:**
 
