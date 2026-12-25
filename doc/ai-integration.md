@@ -25,12 +25,12 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 ## Skills and conventions
 
 - Name every skill `<domain>-<action>`; the directory name must equal `name:` in its `SKILL.md`.
-- Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the `product-team/` group (`project-init`, `project-next-ticket`, `project-status`, `project-transition-phase`).
+- Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, `project-init`, `project-next-ticket`, `project-status`, `project-transition-phase`.
 - `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
 
 ## Product Team workflow
 
-Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); skills in `ai/skills/product-team/`. The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
+Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); its skills are the flat `ai/skills/project-*` dirs (except `project-release`). The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
 
 Other agent: `ai/agents/linux-network-expert.md`.
 

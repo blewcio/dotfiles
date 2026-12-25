@@ -563,7 +563,7 @@ This creates an audit trail of decisions.
 - software-developer.md
 - qa-engineer.md
 
-**Skill Definitions**: `~/dotfiles/ai/skills/product-team/`
+**Skill Definitions**: `~/dotfiles/ai/skills/project-*/` (init, status, next-ticket, transition-phase)
 - project-init/SKILL.md
 - project-status/SKILL.md
 - project-next-ticket/SKILL.md
