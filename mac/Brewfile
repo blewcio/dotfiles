@@ -41,6 +41,7 @@ brew "gawk"                # Needed by some installers
 cask "claude-code"    # Claude code
 brew "anomalyco/tap/opencode" # Opencode repo for faster updates
 brew "ollama"         # Run LLMs locally
+brew "herdr"          # Agent multiplexer (config/herdr); formula ships zsh completion
 # cask "lm-studio"    # GUI for running local LLMs
 
 # Filesystem
