@@ -1,7 +1,7 @@
 ---
 name: notes-cleanup
 description: Review and polish existing Obsidian notes: fix language and paste artifacts, remove duplication, transcribe screenshots, add Key Learnings, ToC and Pro Tips, and verify rendering. Use when Bob asks to review, clean up, polish or proofread notes. Not for building notes from raw source material (use notes-build).
-compatibility: python3 for the Markdown render check
+compatibility: uv (or python3 with venv) for the Markdown check script
 ---
 
 # Clean-up Notes — note quality review
@@ -256,28 +256,23 @@ not a second pass over settled prose.
 ## Step 10 — Verify
 
 Render-test every edited file to catch broken Markdown before calling it done,
-using `scripts/verify_markdown.py` (bundled with this skill — checks for
-accidental unescaped tags, stray non-breaking spaces, and unexpected `<pre>`
-blocks):
+using `scripts/verify_markdown.py` in this skill's directory (also used by
+notes-build). It flags unescaped tags, stray non-breaking spaces, unexpected
+`<pre>` blocks, and `[[#Heading]]` links without a matching heading:
 
 ```bash
-python3 -m venv /tmp/mdtest && /tmp/mdtest/bin/pip install --quiet markdown-it-py
-/tmp/mdtest/bin/python3 scripts/verify_markdown.py <file> [<file> ...]
+uv run --with markdown-it-py python3 <this-skill-dir>/scripts/verify_markdown.py <file> [<file> ...]
 ```
+
+No `uv`? See the script's header for the venv fallback.
 
 If the vault root has a `CLAUDE.md` with its own "how to verify" section
 (see Step 0), run that instead/in addition.
 
 Also confirm every `![[embed]]` target actually exists in the expected
 attachments folder (filenames with parentheses or ` (1)` suffixes are worth
-double-checking), and that every `[[#Exact Heading Text]]` link added in the
-Table of Contents (Step 7) resolves to a real heading in the file:
-
-```bash
-grep -oE '\[\[#[^]]+\]\]' "<file>" | sed -E 's/\[\[#(.*)\]\]/\1/' | while read -r h; do
-  grep -qF "$h" <(grep -E '^#{1,4} ' "<file>") || echo "MISSING: $h"
-done
-```
+double-checking). The script already covers the Table of Contents links from
+Step 7.
 
 ## Step 11 — Report
 

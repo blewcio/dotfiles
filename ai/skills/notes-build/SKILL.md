@@ -1,7 +1,7 @@
 ---
 name: notes-build
 description: Build structured study notes (Key Concepts, Examples, Key Learnings, ToC, Glossary) from raw lecture material such as pasted video/course summaries, slide decks or textbook excerpts. Use when Bob gives source material to create or extend a course/lecture notes document. Not for polishing existing notes (use notes-cleanup).
-compatibility: python3 for the Markdown render check
+compatibility: uv (or python3 with venv) for the Markdown check script
 ---
 
 # Learning Notes — build and maintain course study notes
@@ -160,14 +160,14 @@ For each PDF or other file offered as source material:
     If `pdfimages -list` shows an embedded image on that page, extract it
     directly:
     ```bash
-    pdfimages -j -f <page> -l <page> "<deck.pdf>" /tmp/extract
+    pdfimages -j -f <page> -l <page> "<deck.pdf>" "${TMPDIR:-/tmp}"/extract
     ```
     If it shows no embedded image (the diagram is vector-drawn — shapes,
     curves, text boxes), render the whole page instead and crop to the
     diagram:
     ```bash
-    pdftoppm -png -r 200 -f <page> -l <page> "<deck.pdf>" /tmp/page
-    magick /tmp/page-<page>.png -crop <W>x<H>+<X>+<Y> +repage <output.png>
+    pdftoppm -png -r 200 -f <page> -l <page> "<deck.pdf>" "${TMPDIR:-/tmp}"/page
+    magick "${TMPDIR:-/tmp}"/page-<page>.png -crop <W>x<H>+<X>+<Y> +repage <output.png>
     ```
     Read the cropped result back before embedding it, to confirm the crop
     box actually captured the diagram cleanly.
@@ -300,14 +300,6 @@ the brief mention exists too.
 
 ## Step 10 — Verify
 
-- Confirm every `[[#...]]` link target exactly matches a real heading in the
-  document. `grep -P` (Perl regex) isn't available on macOS's built-in BSD
-  grep — use `-E` instead, which works everywhere:
-  ```bash
-  grep -oE '\[\[#[^]|]+' "<file>" | sed 's/\[\[#//' | sort -u > /tmp/link_targets.txt
-  grep '^## ' "<file>" | sed 's/^## //' | sort -u > /tmp/actual_headings.txt
-  comm -23 /tmp/link_targets.txt /tmp/actual_headings.txt   # should be empty
-  ```
 - Confirm every `**Materials:**` link (Steps 5 and 9) resolves to a real
   file — find each linked filename in the vault and flag any that don't
   match, rather than trusting the spelling used when the link was written.
@@ -316,17 +308,14 @@ the brief mention exists too.
 - Confirm every section has exactly one `### Key Concepts`, `### Examples`,
   `### Notes`, and `### Key Learnings` (or the document's equivalent
   headings) in that order, with a blank line before each `##`/`###`.
-- Render-test for broken Markdown using the notes-cleanup skill's bundled
-  `scripts/verify_markdown.py` (catches unescaped tags, stray non-breaking
-  spaces, accidental code blocks) — it lives alongside that skill's own
-  SKILL.md, a sibling of this skill's own directory (e.g.
-  `~/.claude/skills/notes-cleanup/scripts/verify_markdown.py`; locate the
-  exact path via the notes-cleanup skill directory rather than assuming a
-  fixed relative path):
+- Run the shared checker from the sibling notes-cleanup skill (path relative
+  to this skill's directory, so it works wherever skills are installed). It
+  render-tests the Markdown and checks that every `[[#...]]` link matches a
+  real heading:
   ```bash
-  python3 -m venv /tmp/mdtest && /tmp/mdtest/bin/pip install --quiet markdown-it-py
-  /tmp/mdtest/bin/python3 <path-to-notes-cleanup-skill>/scripts/verify_markdown.py <file> [<file> ...]
+  uv run --with markdown-it-py python3 <this-skill-dir>/../notes-cleanup/scripts/verify_markdown.py <file> [<file> ...]
   ```
+  No `uv`? See the script's header for the venv fallback.
 
 ## Step 11 — Report
 
