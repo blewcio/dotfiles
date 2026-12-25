@@ -4,7 +4,7 @@ The repo has 7 submodules (`.gitmodules`). After cloning run `git submodule upda
 
 | Path | Content | Used by |
 | --- | --- | --- |
-| `private` | Private/sensitive shell config (`private/shell.d/*.sh`, sourced by `shellrc.sh`), private skills (`private/skills/`, merged by `bin/link-skills`), personalisation, optional `tmux-sessions/` layouts | `shellrc.sh`, `link-skills`, `tmux-sessionizer` |
+| `private` | Private/sensitive shell config (`private/shell.d/*.sh`, sourced by `shellrc.sh`), private skills (`private/ai/skills/`, merged by `bin/link-skills`), personalisation, optional `tmux-sessions/` layouts | `shellrc.sh`, `link-skills`, `tmux-sessionizer` |
 | `vim-config` | Neovim/Vim config with Vundle | `~/.vimrc`, `~/.vim`, `~/.config/nvim` symlinks |
 | `config/{bat,btop,delta,lsd,yazi}/themes` | Upstream Catppuccin theme repos | Linked into each tool's config dir by `deploy.sh` |
 

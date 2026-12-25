@@ -7,17 +7,19 @@
 | `ai/CLAUDE.md` (Bob's **global** instructions; not this repo's project guide) | `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md` (plain symlinks, single source) |
 | `ai/agents/` (whole directory) | `~/.claude/agents`, `~/.copilot/agents` |
 | `ai/skills/<name>/` (each dir) | `~/.claude/skills/<name>`; `~/.config/opencode/skills` and `~/.copilot/skills` point at the same directory |
-| `private/skills/<name>/` | merged into the same `~/.claude/skills/` |
+| `private/ai/skills/<name>/` | merged into the same `~/.claude/skills/` |
 | `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/.config/claude/` |
 
 The repo's own `CLAUDE.md` (project guide) and `ai/CLAUDE.md` (global) are different files; edit the right one.
 
 ## `bin/link-skills`
 
-Needed as a separate script because skills merge from two sources (tracked `ai/skills`, private `private/skills`) per item. It:
+Needed as a separate script because skills merge from two sources (tracked `ai/skills`, private `private/ai/skills`) per item. It:
 
 - replaces a whole-directory `~/.claude/skills` symlink with a real directory;
 - points the OpenCode and Copilot skills dirs at it (`ln -sfn`);
+- prunes its own links (into `~/dotfiles`) whose target lost its `SKILL.md`; foreign entries such as `.trash` or `synced` are left alone;
+- warns about dirs without `SKILL.md` (skills must be flat: `ai/skills/<name>/SKILL.md`) and about a frontmatter `name:` that differs from the dir name;
 - per skill: `[ok]` if already linked, `[update]` if the link points elsewhere, `[skip]` if a real directory exists (never overwritten), `[linked]` for new ones.
 
 Run it manually after adding a skill; no full `deploy.sh` needed.

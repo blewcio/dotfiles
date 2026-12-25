@@ -83,7 +83,7 @@ git push nas master  # Optional: backup to NAS
 ### Adding Claude Skills
 
 ```bash
-cd ~/dotfiles/private/skills
+cd ~/dotfiles/private/ai/skills
 
 # Create a new skill directory
 mkdir my-custom-skill

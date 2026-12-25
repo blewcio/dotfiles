@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Link agent skills from tracked and private sources into ~/.claude/skills/.
-# Works for both OpenCode (~/.config/opencode/skills/) and Claude Code (~/.claude/skills/)
-# Run manually to pick up new skills, or called automatically by deploy.sh
+# Works for Claude Code (~/.claude/skills/), OpenCode (~/.config/opencode/skills/)
+# and Copilot CLI (~/.copilot/skills/), which all point at the same directory.
+# Run manually to pick up new or removed skills, or called automatically by deploy.sh.
 
 set -euo pipefail
 
@@ -24,24 +25,55 @@ ln -sfn "$SKILLS_TARGET" "$HOME/.config/opencode/skills"
 mkdir -p "$HOME/.copilot"
 ln -sfn "$SKILLS_TARGET" "$HOME/.copilot/skills"
 
+# ── Prune links we own that no longer point at a valid skill ───────────────────
+# Only symlinks into $DOTFILES_DIR are touched; foreign entries (.trash, synced,
+# hand-made dirs) are left alone. A skill dir must contain SKILL.md to be valid.
+prune_stale_links() {
+    local link dest
+    for link in "$SKILLS_TARGET"/*; do
+        [ -L "$link" ] || continue
+        dest="$(readlink "$link")"
+        case "$dest" in "$DOTFILES_DIR"/*) ;; *) continue ;; esac
+        if [ ! -f "${dest%/}/SKILL.md" ]; then
+            rm "$link"
+            echo "  [pruned] $(basename "$link")  (was: $dest)"
+        fi
+    done
+}
+
+# ── Read the `name:` value from a SKILL.md frontmatter ─────────────────────────
+frontmatter_name() {
+    awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit}
+         NR>1 && /^name:/ {sub(/^name:[[:space:]]*/, ""); gsub(/["'\'']/, ""); print; exit}' "$1"
+}
+
 # ── Symlink individual skills from a source directory ─────────────────────────
+# Skills must sit exactly one level deep (<source>/<name>/SKILL.md); agents only
+# discover that layout, so nested group dirs are reported instead of linked.
 link_skills_from() {
     local source_dir="$1"
     local label="$2"
 
-    [ -d "$source_dir" ] || return 0
+    [ -d "$source_dir" ] || { echo "  (missing: $source_dir)"; return 0; }
 
-    local found=0
+    local found=0 skill_dir skill_name target current_link fm_name
     for skill_dir in "$source_dir"/*/; do
         [ -d "$skill_dir" ] || continue
+        skill_name="$(basename "$skill_dir")"
+        target="$SKILLS_TARGET/$skill_name"
+
+        if [ ! -f "$skill_dir/SKILL.md" ]; then
+            echo "  [warn]   $skill_name  (no SKILL.md; nested skills are not discovered, skipping)"
+            continue
+        fi
         found=1
 
-        local skill_name
-        skill_name="$(basename "$skill_dir")"
-        local target="$SKILLS_TARGET/$skill_name"
+        fm_name="$(frontmatter_name "$skill_dir/SKILL.md")"
+        if [ "$fm_name" != "$skill_name" ]; then
+            echo "  [warn]   $skill_name  (frontmatter name is '${fm_name:-<missing>}', must equal dir name)"
+        fi
 
         if [ -L "$target" ]; then
-            local current_link
             current_link="$(readlink "$target")"
             if [ "$current_link" = "$skill_dir" ]; then
                 echo "  [ok]     $skill_name  ($label)"
@@ -54,7 +86,7 @@ link_skills_from() {
             continue
         fi
 
-        ln -sf "$skill_dir" "$target"
+        ln -sfn "$skill_dir" "$target"
         echo "  [linked] $skill_name  ($label)"
     done
 
@@ -64,12 +96,16 @@ link_skills_from() {
 
 echo "Linking skills into $SKILLS_TARGET ..."
 echo ""
+echo "Pruning stale links:"
+prune_stale_links
+
+echo ""
 echo "Tracked skills (ai/skills/):"
 link_skills_from "$DOTFILES_DIR/ai/skills" "tracked"
 
 echo ""
-echo "Private skills (private/skills/):"
-link_skills_from "$DOTFILES_DIR/private/skills" "private"
+echo "Private skills (private/ai/skills/):"
+link_skills_from "$DOTFILES_DIR/private/ai/skills" "private"
 
 echo ""
-echo "Done. ~/.config/opencode/skills/ -> $SKILLS_TARGET"
+echo "Done. ~/.config/opencode/skills/ and ~/.copilot/skills/ -> $SKILLS_TARGET"
