@@ -280,6 +280,25 @@ ln -sf $DOTFILES_DIR/config/pet/snippet.toml ~/.config/pet/snippet.toml
 mkdir -p ~/.config/herdr
 ln -sf $DOTFILES_DIR/config/herdr/config.toml ~/.config/herdr/config.toml
 
+# herdr agent integrations: SessionStart hooks that let herdr resume Claude Code
+# and Copilot CLI sessions after a restart. They edit each agent's settings.json
+# (outside dotfiles), so install only when herdr and the agent's config dir exist
+# and the integration isn't already current. Failures never abort the deploy.
+if command -v herdr >/dev/null 2>&1; then
+  herdr_agent_dirs="claude:${CLAUDE_CONFIG_DIR:-$HOME/.claude} copilot:${COPILOT_HOME:-$HOME/.copilot}"
+  for entry in $herdr_agent_dirs; do
+    agent="${entry%%:*}"
+    agent_dir="${entry#*:}"
+    [ -d "$agent_dir" ] || continue
+    if herdr integration status 2>/dev/null | grep -q "^$agent: current"; then
+      echo "herdr integration for $agent already current"
+    else
+      echo "Installing herdr integration for $agent..."
+      herdr integration install "$agent" || echo "  (herdr integration install $agent failed, skipping)"
+    fi
+  done
+fi
+
 mkdir -p ~/.config/delta/themes
 ln -sf $DOTFILES_DIR/config/delta/themes/catppuccin.gitconfig ~/.config/delta/themes/catppuccin.gitconfig
 
