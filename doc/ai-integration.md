@@ -29,6 +29,7 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 ## Skills and conventions
 
 - Name every skill `<domain>-<action>`; the directory name must equal `name:` in its `SKILL.md`.
+- Layout per skill: `SKILL.md` (procedure; description says when to use it), optional `references/` (loaded on demand), `templates/`, `scripts/` (referenced by paths relative to the skill dir), and `evals/triggers.md` (prompts that should and should not trigger it; re-check after changing a description).
 - Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the product team skills `team-init`, `team-status`, `team-next-ticket`, `team-advance-phase` (domain `team-` so they do not collide with `project-release`).
 - `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
 
