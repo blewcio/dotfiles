@@ -48,6 +48,5 @@
 ## Product Team Workflow
 - If I ask to develop a new product, ask if we need the multi-agent product team workflow (docs: `~/dotfiles/ai/PRODUCT-TEAM.md`)
 
-
-When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:
-~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'
+## Machine-local additions
+- Claude Code only, optional (ignored where the file is missing): @~/.claude/iterm2.local.md

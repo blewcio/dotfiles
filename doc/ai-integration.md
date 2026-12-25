@@ -12,6 +12,8 @@
 
 The repo's own `CLAUDE.md` (project guide) and `ai/CLAUDE.md` (global) are different files; edit the right one.
 
+Machine-specific instructions stay out of the repo: `ai/CLAUDE.md` ends with an optional `@~/.claude/iterm2.local.md` import (Claude Code only; ignored where the file is missing). That untracked file holds the iTerm2 "show the page in the Browser peer" instruction plus safety limits. iTerm2 writes it through the `~/.claude/CLAUDE.md` symlink into `ai/CLAUDE.md`; if it reappears there, move it back to the local file. Its auto-approval rule in `~/.claude/settings.json` was removed on purpose, so each browser push asks first (it could otherwise silently send data to any URL).
+
 ## `bin/link-skills`
 
 Needed as a separate script because skills merge from two sources (tracked `ai/skills`, private `private/ai/skills`) per item. It:
