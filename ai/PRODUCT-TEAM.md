@@ -24,7 +24,7 @@ This file is the workflow overview. Details live in one place each:
 | `team-init` | create `.agents/` with `status.md` and `templates/` |
 | `team-status` | show the dashboard and refresh `.agents/status.md` |
 | `team-next-ticket` | pick the next Ready ticket without open dependencies |
-| `team-advance-phase` | check exit criteria, ask Bob, move to the next phase (explicit use only) |
+| `team-advance-phase` | check exit criteria, ask Bob, move to the next phase |
 
 ## Workflow
 

@@ -50,3 +50,11 @@
 - `"Show project status"` - Refresh this dashboard
 - `"Move to [phase] phase"` - Transition between phases (requires approval)
 - `"Get next ticket"` - Find next available development task
+
+---
+
+## Transition History
+
+| Date   | From Phase | To Phase | Approved By | Notes               |
+|--------|------------|----------|-------------|---------------------|
+| [Date] | -          | CONCEPT  | team-init   | Project initialized |
