@@ -54,6 +54,7 @@ tab_bar_right_separator = " · "
 
 # Background notifications when an agent finishes or needs input.
 # "system" uses terminal-notifier (in the Brewfile); silent for the active tab.
+status_indicators = "symbols"
 [ui.toast]
 delivery = "system"
 delay_seconds = 3
