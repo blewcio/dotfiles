@@ -36,6 +36,12 @@ Autonomous 6-agent system covering concept → design → architecture → plann
 
 Other agent: `ai/agents/linux-network-expert.md`.
 
+## Agent frontmatter policy
+
+- Every agent sets `model:` deliberately: `opus` for thinkers and architects (product-designer, ux-ui-designer, software-architect, linux-network-expert), `sonnet` for workers (product-manager, software-developer, qa-engineer).
+- Every agent lists `tools:` (least privilege). Only `software-developer` omits it and gets all tools. Spec-writing agents get Read/Write/Edit/Glob/Grep without Bash; `qa-engineer` may Edit only ticket files (stated in its body), never code.
+- `description:` is one or two sentences saying when to use the agent; no `<example>` blocks, since descriptions are loaded into every session.
+
 ## herdr
 
 herdr hooks for Claude Code and Copilot are installed by `deploy.sh` (see [deployment.md](deployment.md)). Config and keys: [config-apps.md](config-apps.md), [keys_herdr.md](keys_herdr.md).
