@@ -508,14 +508,18 @@ hw() {
   herdr --session work "$@"
 }
 
-# Pick a herdr session with fzf and attach to it (private and work are always offered)
+# Pick a herdr session with fzf and attach to it (shows running/stopped; private and work are always offered)
 hs() {
   _herdr_not_nested || return 1
   command -v fzf >/dev/null 2>&1 || { echo "fzf not installed" >&2; return 1; }
   local name
-  # existing sessions (skip the table header), plus private/work even if not created yet
-  name=$( { herdr session list 2>/dev/null | awk 'NR>1 {print $1}'; echo private; echo work; } \
-    | awk '!seen[$0]++' | fzf --prompt="herdr session> " --height=30% --reverse) || return 0
+  # Rows are "name  status" from `herdr session list` (header skipped); private and work are
+  # appended as "not created" when missing. Only the first field (the name) is used afterwards.
+  name=$(herdr session list 2>/dev/null | awk '
+      NR > 1 { print $1 "  " $2; seen[$1] = 1 }
+      END { for (n in want) if (!(n in seen)) print n "  not created" }
+      BEGIN { want["private"] = 1; want["work"] = 1 }' \
+    | sort | fzf --prompt="herdr session> " --height=30% --reverse | awk '{print $1}') || return 0
   [ -n "$name" ] || return 0
   # the default session is addressed by plain `herdr`
   if [ "$name" = "default" ]; then herdr; else herdr --session "$name"; fi
