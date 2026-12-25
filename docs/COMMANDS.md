@@ -148,6 +148,9 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `fzf_git_checkout` | Check out a local or remote git branch picked with fzf (alias: gco) |
 | `fzf_git_log` | Interactive git log browser with fzf |
 | `fzf_kill_process` | Pick processes with fzf and kill them, signal 9 unless given (alias: fkill) |
+| `hp` | Start or attach the private herdr session (Claude Code) |
+| `hs` | Pick a herdr session with fzf and attach to it (private and work are always offered) |
+| `hw` | Start or attach the work herdr session (Copilot CLI) |
 | `mkcd` | Create a folder and move into it in one command |
 | `n` | nnn file manager that cd's to the last visited directory on quit |
 | `net_status` | Status of the computer |

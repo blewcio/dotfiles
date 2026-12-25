@@ -73,6 +73,8 @@ In copy mode: `h/j/k/l`, `w/b/e`, `{` `}`, `Ctrl-u`/`Ctrl-d`; `v`, Space or `V` 
 | `prefix q` | Detach (agents keep running); reattach with `herdr` |
 | `prefix shift+r` | Reload config |
 | `prefix s` | Settings |
+
+Sessions are separate herdr servers, switched from the shell, not from inside herdr: detach with `prefix q`, then run `hp` (private, Claude), `hw` (work, Copilot) or `hs` (fzf picker over all sessions). Running them in separate terminal tabs avoids detaching. The shell commands refuse to run inside a herdr pane.
 | `prefix ?` | Show all active bindings |
 
 ## Not available (compared to tmux)

@@ -486,3 +486,37 @@ ${context}" | glow -
   fi
 }
 
+
+## Herdr sessions
+# Internal: refuse to start a herdr session from inside a herdr pane (nesting is off by default)
+_herdr_not_nested() {
+  if [ "${HERDR_ENV:-}" = "1" ]; then
+    echo "Already inside herdr: detach first (prefix+q), then run this from the shell." >&2
+    return 1
+  fi
+}
+
+# Start or attach the private herdr session (Claude Code)
+hp() {
+  _herdr_not_nested || return 1
+  herdr --session private "$@"
+}
+
+# Start or attach the work herdr session (Copilot CLI)
+hw() {
+  _herdr_not_nested || return 1
+  herdr --session work "$@"
+}
+
+# Pick a herdr session with fzf and attach to it (private and work are always offered)
+hs() {
+  _herdr_not_nested || return 1
+  command -v fzf >/dev/null 2>&1 || { echo "fzf not installed" >&2; return 1; }
+  local name
+  # existing sessions (skip the table header), plus private/work even if not created yet
+  name=$( { herdr session list 2>/dev/null | awk 'NR>1 {print $1}'; echo private; echo work; } \
+    | awk '!seen[$0]++' | fzf --prompt="herdr session> " --height=30% --reverse) || return 0
+  [ -n "$name" ] || return 0
+  # the default session is addressed by plain `herdr`
+  if [ "$name" = "default" ]; then herdr; else herdr --session "$name"; fi
+}
