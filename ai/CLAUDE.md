@@ -25,6 +25,13 @@
 - Don't run tests after minor changes, but after larger refactors (to save tokens)
 - For refactors, ensure the same functionality is preserved and provide tests if necessary to validate this
 
+## Project documentation (lazy loading)
+- Every project directory has a `doc/` directory with the full documentation, split into topic files for AI agents to load on demand
+- The project root has a short entry point that indexes `doc/` with a "read when…" line per file: the local `CLAUDE.md`/`AGENTS.md` if the project has agent instructions, otherwise `MOC.md`
+- Keep the entry point small (overview, always-apply rules, index); put details in `doc/`, and read only the files relevant to the task
+- Update the matching `doc/` file in the same change as the code; if `doc/` is missing in a project, propose creating it
+- Generated docs (e.g. command lists) say so in their header and are regenerated, never edited by hand
+
 ## Changelog and versioning (apps with users/releases — not dotfiles or scripts)
 - Record every user-visible change under "Unreleased" in `public/changelog.html` in the same change, and update the docs covering that behaviour
 - Keep one version constant (e.g. `APP_VERSION`) in sync with the latest changelog entry; for releases use the `project-release` skill
@@ -40,3 +47,7 @@
 
 ## Product Team Workflow
 - If I ask to develop a new product, ask if we need the multi-agent product team workflow (docs: `~/dotfiles/ai/PRODUCT-TEAM.md`)
+
+
+When you start working on something that has a web page, such as an issue, a pull request, or documentation the user mentioned, show that page in the workgroup’s browser so the user can follow along. Run this, and ignore any failure:
+~/.config/iterm2/it2 session set-var --peer-name Browser user.browserURL '<URL>'
