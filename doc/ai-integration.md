@@ -35,7 +35,7 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 
 ## `bin/ai-lint`
 
-Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). It checks:
+Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). The repo's `.githooks/pre-commit` runs it automatically for every `git commit` that touches `ai/`, `bin/ai-lint` or `bin/link-skills`, whoever commits (terminal, IDE or agent). It is skipped by `--no-verify` and by plumbing commands like `git commit-tree`. `deploy.sh` enables it per repo via `core.hooksPath`; it lints the working tree, not only staged content. It checks:
 
 - skills are flat and `name:` equals the dir;
 - descriptions exist, stay short and say when to use the skill;

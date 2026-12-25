@@ -341,6 +341,9 @@ ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.copilot/copilot-instructions.md
 ln -sfn $DOTFILES_DIR/ai/agents ~/.copilot/agents
 bash $DOTFILES_DIR/bin/link-skills
 
+# Repo-local git hooks (pre-commit runs bin/ai-lint on changes under ai/)
+git -C "$DOTFILES_DIR" config core.hooksPath .githooks
+
 echo "Symlinks created successfully"
 
 # ============================================

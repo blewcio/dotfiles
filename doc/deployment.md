@@ -12,7 +12,7 @@ Sections in order:
 4. **Extras.** Optional Python packages for visidata (`xlrd`, `openpyxl`), vendored `bin/fasd` download, tmux plugin manager (TPM).
 5. **macOS.** Optional `mac/mac-install.sh`, iTerm2 shell integration, Catppuccin iTerm colours download, fzf key bindings.
 6. **Linux.** Runs `linux/linux-install.sh`.
-7. **Symlinks** (table below), then `bin/link-skills`.
+7. **Symlinks** (table below), then `bin/link-skills`, then `git config core.hooksPath .githooks` for this repo (enables `.githooks/pre-commit`).
 8. **Vim/Neovim.** Symlinks `vim-config` to `~/.vimrc`, `~/.vim`, `~/.config/nvim` (existing non-symlink nvim config is moved to `~/.config/nvim.backup`), installs Vundle and plugins.
 
 Prompts (`read -p`) gate the optional installs. A TODO in the script notes a planned switch to GNU `stow`.
