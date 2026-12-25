@@ -325,7 +325,7 @@ ln -sf $DOTFILES_DIR/config/zsh/zsh_plugins.txt ~/.zsh_plugins.txt
 # Claude Code and Desktop use different config directories
 mkdir -p ~/.claude
 ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.claude/CLAUDE.md
-ln -sf $DOTFILES_DIR/ai/agents ~/.claude/agents
+ln -sfn $DOTFILES_DIR/ai/agents ~/.claude/agents
 
 mkdir -p ~/.config/claude
 ln -sf $DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json ~/.config/claude/claude_desktop_config.json
@@ -351,7 +351,7 @@ echo "Setting up Vim configuration..."
 
 # Symlink classic Vim configuration
 ln -sf $DOTFILES_DIR/vim-config/.vimrc ~/.vimrc
-ln -sf $DOTFILES_DIR/vim-config/.vim ~/.vim
+ln -sfn $DOTFILES_DIR/vim-config/.vim ~/.vim
 
 # Create tmp dirs for Vim (vim cannot create them automatically)
 mkdir -p $HOME/.vim/var/view
