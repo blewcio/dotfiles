@@ -193,6 +193,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 
 | Script | Description |
 | --- | --- |
+| `ai-lint` | Lint the AI agent setup: skills, subagents and global instructions in ai/ |
 | `cmd-index` | Index own aliases, shell functions and bin/ scripts from their comments |
 | `docker-backup` | Back up a Docker container and its volumes into ~/docker_backups |
 | `link-skills` | Link agent skills from tracked and private sources into ~/.claude/skills/ |

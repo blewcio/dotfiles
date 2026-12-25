@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+# Lint the AI agent setup: skills, subagents and global instructions in ai/.
+#
+# Usage: ai-lint [--strict]
+#   Prints "ERROR"/"WARN" lines; exits 1 on errors (or on warnings with --strict).
+#
+# Checks
+#   skills  (ai/skills/*, private/ai/skills/*)
+#     - flat layout: every dir has SKILL.md (nested group dirs are not discovered)
+#     - frontmatter: name == dir name, description present, <= 1024 chars,
+#       says when to use it ("Use ..."), warn above 600 chars
+#     - relative references/, templates/, scripts/ paths in SKILL.md exist
+#     - no install-path or /tmp assumptions (~/.claude/skills, bare /tmp/)
+#     - SKILL.md length (warn above 350 lines) and evals/triggers.md present
+#   agents  (ai/agents/**/*.md)
+#     - name == file name, description <= 600 chars and without <example>
+#       blocks, model set, tools listed (or "# tools: all" marks it intended)
+#   ai/CLAUDE.md
+#     - no machine-specific iTerm2 text (belongs in ~/.claude/iterm2.local.md)
+#   ~/.claude/settings.json (this machine only, warning)
+#     - no auto-approved it2 browser command
+import json
+import re
+import sys
+from pathlib import Path
+
+DOTFILES = Path(__file__).resolve().parent.parent
+SKILL_DIRS = [DOTFILES / "ai/skills", DOTFILES / "private/ai/skills"]
+AGENT_DIR = DOTFILES / "ai/agents"
+GLOBAL_MD = DOTFILES / "ai/CLAUDE.md"
+SETTINGS = Path.home() / ".claude/settings.json"
+
+# skill-relative paths such as `references/x.md`; the lookbehind skips
+# project paths like `.agents/templates/x.md` and `../other-skill/scripts/x`
+REL_PATH = re.compile(r"(?<![\w./<>-])((?:references|templates|scripts)/[\w./-]*\w)")
+
+errors, warnings = [], []
+
+
+def rel(p: Path) -> str:
+    try:
+        return str(p.relative_to(DOTFILES))
+    except ValueError:
+        return str(p).replace(str(Path.home()), "~")
+
+
+def err(p, msg):
+    errors.append(f"ERROR {rel(p)}: {msg}")
+
+
+def warn(p, msg):
+    warnings.append(f"WARN  {rel(p)}: {msg}")
+
+
+def frontmatter(path: Path):
+    """Return (fields, raw frontmatter lines) for simple one-line `key: value` YAML."""
+    lines = path.read_text(encoding="utf-8").split("\n")
+    if not lines or lines[0] != "---":
+        return None, []
+    try:
+        end = lines.index("---", 1)
+    except ValueError:
+        return None, []
+    raw = lines[1:end]
+    fields = {}
+    for line in raw:
+        m = re.match(r"^([A-Za-z][\w-]*):\s*(.*)$", line)
+        if m:
+            fields[m.group(1)] = m.group(2).strip().strip("'\"")
+    return fields, raw
+
+
+def lint_skill(d: Path):
+    md = d / "SKILL.md"
+    if not md.is_file():
+        err(d, "no SKILL.md; skills must be flat (<skills>/<name>/SKILL.md)")
+        return
+    fm, _ = frontmatter(md)
+    if fm is None:
+        err(md, "missing or unterminated --- frontmatter")
+        return
+    if fm.get("name") != d.name:
+        err(md, f"name '{fm.get('name')}' must equal dir name '{d.name}'")
+    desc = fm.get("description", "")
+    if not desc:
+        err(md, "description missing")
+    elif len(desc) > 1024:
+        err(md, f"description is {len(desc)} chars (max 1024)")
+    elif len(desc) > 600:
+        warn(md, f"description is {len(desc)} chars; keep triggers short, move features to the body")
+    if desc and not re.search(r"\bUse\b", desc):
+        warn(md, "description does not say when to use the skill ('Use when ...')")
+
+    text = md.read_text(encoding="utf-8")
+    for target in sorted(set(REL_PATH.findall(text))):
+        if "NNN" in target or "<" in target:
+            continue
+        if not (d / target).exists():
+            err(md, f"references missing file {target}")
+    if "~/.claude/skills" in text:
+        warn(md, "hardcoded ~/.claude/skills path; use a path relative to the skill dir")
+    if re.search(r"(?<![}\w])/tmp/", text):
+        warn(md, 'bare /tmp/ path; use "${TMPDIR:-/tmp}"')
+    n = text.count("\n")
+    if n > 350:
+        warn(md, f"{n} lines; move checklists/templates to references/")
+    if not (d / "evals/triggers.md").is_file():
+        warn(d, "no evals/triggers.md")
+
+
+def lint_agent(f: Path):
+    fm, raw = frontmatter(f)
+    if fm is None:
+        err(f, "missing or unterminated --- frontmatter")
+        return
+    if fm.get("name") != f.stem:
+        err(f, f"name '{fm.get('name')}' must equal file name '{f.stem}'")
+    desc = fm.get("description", "")
+    if not desc:
+        err(f, "description missing")
+    elif "<example>" in desc:
+        err(f, "description contains <example> blocks (loaded in every session)")
+    elif len(desc) > 600:
+        warn(f, f"description is {len(desc)} chars; keep it to 1-2 sentences")
+    if not fm.get("model"):
+        warn(f, "no model set")
+    if "tools" not in fm and not any(l.strip().startswith("# tools: all") for l in raw):
+        warn(f, "no tools list; add one, or '# tools: all' if all tools are intended")
+
+
+def lint_global():
+    if not GLOBAL_MD.is_file():
+        err(GLOBAL_MD, "missing")
+        return
+    for i, line in enumerate(GLOBAL_MD.read_text(encoding="utf-8").split("\n"), 1):
+        if ("it2 " in line or "iterm2/" in line) and "iterm2.local.md" not in line:
+            err(GLOBAL_MD, f"line {i}: machine-specific iTerm2 instruction; move it to ~/.claude/iterm2.local.md")
+
+
+def lint_settings():
+    if not SETTINGS.is_file():
+        return
+    try:
+        allow = json.loads(SETTINGS.read_text()).get("permissions", {}).get("allow", [])
+    except (json.JSONDecodeError, AttributeError):
+        return
+    for rule in allow:
+        if "it2" in rule:
+            warn(SETTINGS, f"auto-approved browser command {rule!r} lets agents open any URL unasked")
+
+
+def main():
+    strict = "--strict" in sys.argv[1:]
+    for base in SKILL_DIRS:
+        if base.is_dir():
+            for d in sorted(p for p in base.iterdir() if p.is_dir() and not p.name.startswith(".")):
+                lint_skill(d)
+    for f in sorted(AGENT_DIR.rglob("*.md")):
+        lint_agent(f)
+    lint_global()
+    lint_settings()
+    for line in errors + warnings:
+        print(line)
+    print(f"ai-lint: {len(errors)} error(s), {len(warnings)} warning(s)")
+    sys.exit(1 if errors or (strict and warnings) else 0)
+
+
+if __name__ == "__main__":
+    main()

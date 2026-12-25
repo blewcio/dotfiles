@@ -32,6 +32,17 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 - Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the product team skills `team-init`, `team-status`, `team-next-ticket`, `team-advance-phase` (domain `team-` so they do not collide with `project-release`).
 - `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
 
+## `bin/ai-lint`
+
+Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). It checks:
+
+- skills are flat and `name:` equals the dir;
+- descriptions exist, stay short and say when to use the skill;
+- `references/`, `templates/` and `scripts/` paths in `SKILL.md` exist;
+- no `~/.claude/skills` or bare `/tmp/` paths, `SKILL.md` size, `evals/triggers.md` present;
+- agents set `name`, a short description without `<example>`, `model` and `tools` (or `# tools: all` when intended);
+- `ai/CLAUDE.md` holds no iTerm2 text, and `~/.claude/settings.json` auto-approves no `it2` command (local warning).
+
 ## Product Team workflow
 
 Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); its skills are the flat `ai/skills/team-*` dirs. The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.

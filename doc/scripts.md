@@ -8,9 +8,9 @@ On `PATH` via `shellrc.sh`.
 - **Header:** every script starts with a comment saying what it does. The **first sentence** is the description shown in listings.
 - Don't list scripts in docs by hand; run `cmds`, `funcs` or `fhelp <name>`, or read [COMMANDS.md](COMMANDS.md).
 
-Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` (vault tooling), `pic-*` and `vid-*` (media sorting/conversion), `docker-backup`, `cmd-index`, `link-skills`, `fasd`.
+Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` (vault tooling), `pic-*` and `vid-*` (media sorting/conversion), `docker-backup`, `cmd-index`, `link-skills`, `ai-lint`, `fasd`.
 
-`link-skills` is the one script called from `deploy.sh` itself; see [ai-integration.md](ai-integration.md).
+`link-skills` is the one script called from `deploy.sh` itself; see [ai-integration.md](ai-integration.md). `ai-lint` (Python, standard library only) checks the `ai/` skills and agents; see the same file.
 
 ## Adding functions and aliases
 
