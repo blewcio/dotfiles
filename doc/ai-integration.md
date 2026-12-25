@@ -59,6 +59,7 @@ Other agent: `ai/agents/linux-network-expert.md`.
 - New agents are thin: role, boundaries, skills to follow, output and handoff; the procedure lives in a skill. Skeleton: `ai/skills/ai-create/templates/agent.md`.
 - `skills:` (YAML list) preloads the **full** skill content at agent start, so list only the core procedure. Without it, an agent loads skills on demand only if `Skill` is in its `tools`. Skills with `disable-model-invocation: true` cannot be preloaded. Also name the skills in the body for CLIs that ignore `skills:`.
 - `disallowedTools:` (applied before `tools`) is the clearer choice for "everything except Write/Edit".
+- `model:` uses Claude Code aliases (`opus`, `sonnet`). Copilot CLI ignores them (it expects IDs like `claude-opus-5.5`) and falls back to inherit, so `bin/copilot-agent-models` (run by `deploy.sh`) writes the matching IDs into Copilot's `~/.copilot/settings.json` (`subagents.agents.<name>.model`). Its `MODEL_MAP` must be updated when new models ship; close Copilot sessions before running it. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
 
 ## herdr
 

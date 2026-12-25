@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+# Set Copilot CLI per-agent models from the model: field of the ai/agents files.
+#
+# Claude Code reads model aliases (opus, sonnet) from agent frontmatter; Copilot
+# CLI expects its own model IDs (claude-opus-5.5) and silently falls back to
+# "inherit" otherwise. Copilot keeps per-agent models in its user settings
+# (subagents.agents.<name>.model), which `copilot config` cannot change, so this
+# script merges them into ~/.copilot/settings.json ($COPILOT_HOME when set).
+#
+# Usage: copilot-agent-models [--dry-run]
+#   Idempotent; only touches subagents.agents.<agent>.model/providerId of our
+#   agents and keeps every other setting. Skips when Copilot is not installed.
+#   Close running Copilot sessions first, they may write the file back.
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+DOTFILES = Path(__file__).resolve().parent.parent
+AGENT_DIR = DOTFILES / "ai/agents"
+
+# Claude Code alias -> Copilot model ID. Update when new models ship
+# (`copilot help config` lists the IDs under `model`). "inherit" or an unknown
+# value leaves the agent on the parent session's model.
+MODEL_MAP = {
+    "opus": "claude-opus-5.5",
+    "sonnet": "claude-sonnet-5.5",
+    "haiku": "claude-haiku-5.5",
+    "fable": "claude-fable-5.2",
+}
+
+
+def agent_models():
+    """Yield (agent name, frontmatter model) for every agent file."""
+    for f in sorted(AGENT_DIR.rglob("*.md")):
+        lines = f.read_text(encoding="utf-8").split("\n")
+        if not lines or lines[0] != "---" or "---" not in lines[1:]:
+            continue
+        fields = {}
+        for line in lines[1:lines.index("---", 1)]:
+            m = re.match(r"^(name|model):\s*(.*)$", line)
+            if m:
+                fields[m.group(1)] = m.group(2).strip().strip("'\"")
+        yield fields.get("name", f.stem), fields.get("model", "")
+
+
+def main():
+    dry_run = "--dry-run" in sys.argv[1:]
+    if not shutil.which("copilot"):
+        print("copilot-agent-models: Copilot CLI not installed, skipping")
+        return
+    home = Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot"))
+    settings_file = home / "settings.json"
+    settings = json.loads(settings_file.read_text()) if settings_file.is_file() else {}
+
+    agents = settings.setdefault("subagents", {}).setdefault("agents", {})
+    changed = False
+    for name, alias in agent_models():
+        target = MODEL_MAP.get(alias)
+        if not target:
+            print(f"  [skip]   {name}  (model '{alias or '-'}' has no Copilot mapping, stays inherit)")
+            continue
+        entry = agents.setdefault(name, {})
+        if entry.get("model") == target:
+            print(f"  [ok]     {name}  {target}")
+            continue
+        print(f"  [set]    {name}  {entry.get('model', 'inherit')} -> {target}")
+        entry["model"] = target
+        entry.setdefault("providerId", "copilot")
+        changed = True
+
+    if changed and not dry_run:
+        home.mkdir(parents=True, exist_ok=True)
+        tmp = settings_file.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(settings, indent=2) + "\n")
+        tmp.replace(settings_file)  # atomic, so Copilot never reads a half-written file
+        print(f"Updated {settings_file}")
+    elif changed:
+        print("Dry run, nothing written")
+
+
+if __name__ == "__main__":
+    main()

@@ -340,6 +340,8 @@ mkdir -p ~/.copilot
 ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.copilot/copilot-instructions.md
 ln -sfn $DOTFILES_DIR/ai/agents ~/.copilot/agents
 bash $DOTFILES_DIR/bin/link-skills
+# Copilot ignores Claude model aliases in agent frontmatter; map them in its settings
+python3 $DOTFILES_DIR/bin/copilot-agent-models || echo "copilot-agent-models failed (non-fatal)"
 
 # Repo-local git hooks (pre-commit runs bin/ai-lint on changes under ai/)
 git -C "$DOTFILES_DIR" config core.hooksPath .githooks
