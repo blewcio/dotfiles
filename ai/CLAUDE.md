@@ -34,7 +34,7 @@
 
 ## Changelog and versioning (apps with users/releases — not dotfiles or scripts)
 - Record every user-visible change under "Unreleased" in `public/changelog.html` in the same change, and update the docs covering that behaviour
-- Keep one version constant (e.g. `APP_VERSION`) in sync with the latest changelog entry; for releases use the `project-release` skill
+- Changelog format, `APP_VERSION` sync and releases: use the `project-release` skill
 
 ## MCP Servers
 - Use Context7 to look up docs of external libraries and software
@@ -43,7 +43,7 @@
 ## Skill development
 - If you spot a repetitive task that could be a command or a skill, ask if I want to create one
 - Outline functionality and expected behaviour before writing a skill; include clear input/output formats and tests
-- Name every skill `<domain>-<action>` (e.g. `note-cleanup`, `project-init`), not bare nouns (`learning-notes`) or action-first (`transition-phase`); the directory name must match `name:` in `SKILL.md`
+- Name every skill `<domain>-<action>` (e.g. `notes-cleanup`, `project-init`), not bare nouns (`learning-notes`) or action-first (`transition-phase`); the directory name must match `name:` in `SKILL.md`
 
 ## Product Team Workflow
 - If I ask to develop a new product, ask if we need the multi-agent product team workflow (docs: `~/dotfiles/ai/PRODUCT-TEAM.md`)

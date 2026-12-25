@@ -29,5 +29,6 @@ Use when Bob says "release", "cut a version", "bump the version" or "tag a relea
 ## Notes
 
 - Never tag or push tags without explicit approval
+- Keep one version constant (e.g. `APP_VERSION`) in sync with the latest changelog entry at all times, not only at release time
 - Changelog heading, `APP_VERSION` and tag must all show the same version
 - If "Unreleased" is empty, say so and ask whether a release is still wanted
