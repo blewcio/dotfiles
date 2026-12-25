@@ -188,22 +188,22 @@ Ready to ship! 🚀
 
 ## Available Skills
 
-### project-init
+### team-init
 Initialize `.agents/` directory structure for new projects.
 
 **Usage**: `"Initialize agent project workflow"`
 
-### project-status
+### team-status
 Display current phase, ticket progress, and next actions.
 
 **Usage**: `"Show project status"` or `"Where are we?"`
 
-### project-next-ticket
+### team-next-ticket
 Find the next available ticket ready for development.
 
 **Usage**: `"Get next ticket"` or `"What should I work on?"`
 
-### project-transition-phase
+### team-advance-phase
 Move between workflow phases with validation and approval.
 
 **Usage**: `"Move to architecture phase"` or `"Start development"`
@@ -364,7 +364,7 @@ Created by **software-architect**.
 
 ### .agents/status.md
 Real-time dashboard of project phase, progress, and next actions.
-Updated by **project-status** skill.
+Updated by **team-status** skill.
 
 ## Ticket Workflow
 
@@ -563,11 +563,11 @@ This creates an audit trail of decisions.
 - software-developer.md
 - qa-engineer.md
 
-**Skill Definitions**: `~/dotfiles/ai/skills/project-*/` (init, status, next-ticket, transition-phase)
-- project-init/SKILL.md
-- project-status/SKILL.md
-- project-next-ticket/SKILL.md
-- project-transition-phase/SKILL.md
+**Skill Definitions**: `~/dotfiles/ai/skills/team-*/` (init, status, next-ticket, advance-phase)
+- team-init/SKILL.md
+- team-status/SKILL.md
+- team-next-ticket/SKILL.md
+- team-advance-phase/SKILL.md
 
 **Documentation**: `~/dotfiles/ai/PRODUCT-TEAM.md` (this file)
 

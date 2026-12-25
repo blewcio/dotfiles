@@ -1,5 +1,5 @@
 ---
-name: project-next-ticket
+name: team-next-ticket
 description: Pick the next Ready ticket without open dependencies from .agents/tickets/ and assign it for development. Use only in repos that contain an .agents/ product team workspace, when Bob or a developer agent asks what to work on next.
 ---
 
@@ -133,5 +133,5 @@ Recommendations:
 ## Integration with Other Skills
 
 - **After this skill**: Developer invokes software-developer agent with ticket ID
-- **Before this skill**: Check project-status to see overall state
-- **Related skills**: project-transition-phase (to move between workflow phases)
+- **Before this skill**: Check team-status to see overall state
+- **Related skills**: team-advance-phase (to move between workflow phases)

@@ -1,5 +1,5 @@
 ---
-name: project-status
+name: team-status
 description: Report product team progress from .agents/ (phase, ticket summary, next actions) and refresh .agents/status.md. Use only in repos that contain an .agents/ product team workspace. Not for PARA project vaults (use vault-refresh-status).
 ---
 
@@ -20,11 +20,11 @@ Invoke this skill to check project progress:
 
 ## Process
 
-1. If `.agents/` doesn't exist, suggest running project-init instead — see Error Handling.
+1. If `.agents/` doesn't exist, suggest running team-init instead — see Error Handling.
 2. Read `.agents/concept.md`, `.agents/architecture.md`, `.agents/backlog.md`, and every `.agents/tickets/*.md` file. For each ticket, read its `**Status**:` line to get one of: 🟢 Ready, 🟡 In Progress, 🔵 Dev Complete, ✅ QA Pass, ❌ QA Fail, 🔴 Blocked — skip and count any file that doesn't parse.
 3. Determine the current phase: **Concept** (concept.md missing or not approved) → **Architecture** (concept approved, architecture not approved) → **Planning** (architecture approved, no tickets created yet) → **Development** (tickets exist and some are incomplete) → **Delivery** (all tickets are QA Pass).
 4. Count tickets by status and compute the completion percentage.
-5. Rewrite `.agents/status.md` in place — same structure as the project-init template — with the current timestamp, phase, ticket counts, and next actions.
+5. Rewrite `.agents/status.md` in place — same structure as the team-init template — with the current timestamp, phase, ticket counts, and next actions.
 6. Display the dashboard to the user — see Output Format.
 
 ## Output Format

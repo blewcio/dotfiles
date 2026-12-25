@@ -1,5 +1,5 @@
 ---
-name: project-transition-phase
+name: team-advance-phase
 description: Move a product team project to its next workflow phase after checking the current phase's exit criteria and getting Bob's approval. Use only in repos with an .agents/ workspace, when Bob asks to advance or finish a phase.
 disable-model-invocation: true
 ---

@@ -43,7 +43,7 @@
 ## Skill development
 - If you spot a repetitive task that could be a command or a skill, ask if I want to create one
 - Outline functionality and expected behaviour before writing a skill; include clear input/output formats and tests
-- Name every skill `<domain>-<action>` (e.g. `notes-cleanup`, `project-init`), not bare nouns (`learning-notes`) or action-first (`transition-phase`); the directory name must match `name:` in `SKILL.md`
+- Name every skill `<domain>-<action>` (e.g. `notes-cleanup`, `team-init`), not bare nouns (`learning-notes`) or action-first (`transition-phase`); the directory name must match `name:` in `SKILL.md`
 
 ## Product Team Workflow
 - If I ask to develop a new product, ask if we need the multi-agent product team workflow (docs: `~/dotfiles/ai/PRODUCT-TEAM.md`)
