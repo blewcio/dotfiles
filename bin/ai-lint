@@ -14,7 +14,8 @@
 #     - SKILL.md length (warn above 350 lines) and evals/triggers.md present
 #   agents  (ai/agents/**/*.md)
 #     - name == file name, description <= 600 chars and without <example>
-#       blocks, model set, tools listed (or "# tools: all" marks it intended)
+#       blocks, model set, tools or disallowedTools listed (or "# tools: all"
+#       marks it intended), every skills: entry exists and can be preloaded
 #   ai/CLAUDE.md
 #     - no machine-specific iTerm2 text (belongs in ~/.claude/iterm2.local.md)
 #   ~/.claude/settings.json (this machine only, warning)
@@ -68,6 +69,22 @@ def frontmatter(path: Path):
         if m:
             fields[m.group(1)] = m.group(2).strip().strip("'\"")
     return fields, raw
+
+
+def yaml_list(raw, key):
+    """Items of a block list (`key:` followed by `  - item` lines) or an inline [a, b] value."""
+    items, inside = [], False
+    for line in raw:
+        if line.startswith(f"{key}:"):
+            value = line.split(":", 1)[1].strip()
+            if value.startswith("["):
+                return [v.strip().strip("'\"") for v in value.strip("[]").split(",") if v.strip()]
+            inside = True
+        elif inside and line.lstrip().startswith("- "):
+            items.append(line.lstrip()[2:].strip().strip("'\""))
+        elif inside:
+            break
+    return items
 
 
 def lint_skill(d: Path):
@@ -124,8 +141,14 @@ def lint_agent(f: Path):
         warn(f, f"description is {len(desc)} chars; keep it to 1-2 sentences")
     if not fm.get("model"):
         warn(f, "no model set")
-    if "tools" not in fm and not any(l.strip().startswith("# tools: all") for l in raw):
-        warn(f, "no tools list; add one, or '# tools: all' if all tools are intended")
+    if not ({"tools", "disallowedTools"} & fm.keys()) and not any(l.strip().startswith("# tools: all") for l in raw):
+        warn(f, "no tools/disallowedTools; add one, or '# tools: all' if all tools are intended")
+    for skill in yaml_list(raw, "skills"):
+        md = next((b / skill / "SKILL.md" for b in SKILL_DIRS if (b / skill / "SKILL.md").is_file()), None)
+        if md is None:
+            err(f, f"skills: lists unknown skill '{skill}'")
+        elif (frontmatter(md)[0] or {}).get("disable-model-invocation") == "true":
+            err(f, f"skills: '{skill}' has disable-model-invocation and cannot be preloaded")
 
 
 def lint_global():

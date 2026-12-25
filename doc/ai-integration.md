@@ -32,6 +32,7 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 - Layout per skill: `SKILL.md` (procedure; description says when to use it), optional `references/` (loaded on demand), `templates/`, `scripts/` (referenced by paths relative to the skill dir), and `evals/triggers.md` (prompts that should and should not trigger it; re-check after changing a description).
 - Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the product team skills `team-init`, `team-status`, `team-next-ticket`, `team-advance-phase` (domain `team-` so they do not collide with `project-release`).
 - `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
+- New skills and agents: use `ai-create`. It decides between skill, agent, script and `CLAUDE.md` rule (`ai/skills/ai-create/references/decision-guide.md`) and builds from its `templates/`.
 
 ## `bin/ai-lint`
 
@@ -41,7 +42,7 @@ Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails
 - descriptions exist, stay short and say when to use the skill;
 - `references/`, `templates/` and `scripts/` paths in `SKILL.md` exist;
 - no `~/.claude/skills` or bare `/tmp/` paths, `SKILL.md` size, `evals/triggers.md` present;
-- agents set `name`, a short description without `<example>`, `model` and `tools` (or `# tools: all` when intended);
+- agents set `name`, a short description without `<example>`, `model` and `tools`/`disallowedTools` (or `# tools: all` when intended), and every `skills:` entry exists and can be preloaded;
 - `ai/CLAUDE.md` holds no iTerm2 text, and `~/.claude/settings.json` auto-approves no `it2` command (local warning).
 
 ## Product Team workflow
@@ -55,6 +56,9 @@ Other agent: `ai/agents/linux-network-expert.md`.
 - Every agent sets `model:` deliberately: `opus` for thinkers and architects (product-designer, ux-ui-designer, software-architect, linux-network-expert), `sonnet` for workers (product-manager, software-developer, qa-engineer).
 - Every agent lists `tools:` (least privilege). Only `software-developer` omits it and gets all tools. Spec-writing agents get Read/Write/Edit/Glob/Grep without Bash; `qa-engineer` may Edit only ticket files (stated in its body), never code.
 - `description:` is one or two sentences saying when to use the agent; no `<example>` blocks, since descriptions are loaded into every session.
+- New agents are thin: role, boundaries, skills to follow, output and handoff; the procedure lives in a skill. Skeleton: `ai/skills/ai-create/templates/agent.md`.
+- `skills:` (YAML list) preloads the **full** skill content at agent start, so list only the core procedure. Without it, an agent loads skills on demand only if `Skill` is in its `tools`. Skills with `disable-model-invocation: true` cannot be preloaded. Also name the skills in the body for CLIs that ignore `skills:`.
+- `disallowedTools:` (applied before `tools`) is the clearer choice for "everything except Write/Edit".
 
 ## herdr
 
