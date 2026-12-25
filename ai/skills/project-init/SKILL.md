@@ -1,7 +1,6 @@
 ---
 name: project-init
-description: Initialize a new project for autonomous multi-agent product team workflow
-compatibility: opencode
+description: Create the .agents/ workspace (concept, design, architecture, backlog, tickets, status) for the multi-agent product team workflow. Use only after Bob has agreed to use the product team workflow for a new product.
 ---
 
 # Project Initialization Skill

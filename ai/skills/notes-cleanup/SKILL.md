@@ -1,7 +1,7 @@
 ---
 name: notes-cleanup
-description: Review and polish Obsidian notes — fix typos/grammar, reflow paste artifacts, reduce content duplication (including a final whole-document duplication sweep and a holistic coherence/readability review), transcribe screenshots into Markdown/LaTeX, append a short Key Learning to each section, add frontmatter + a Pro Tips — Quick Reference section + a Table of Contents, and verify clean rendering. Use when asked to review, clean up, polish, or proofread notes.
-compatibility: opencode
+description: Review and polish existing Obsidian notes: fix language and paste artifacts, remove duplication, transcribe screenshots, add Key Learnings, ToC and Pro Tips, and verify rendering. Use when Bob asks to review, clean up, polish or proofread notes. Not for building notes from raw source material (use notes-build).
+compatibility: python3 for the Markdown render check
 ---
 
 # Clean-up Notes — note quality review

@@ -1,7 +1,7 @@
 ---
 name: project-transition-phase
-description: Move project to the next workflow phase after validating completion of current phase and getting user approval
-compatibility: opencode
+description: Move a product team project to its next workflow phase after checking the current phase's exit criteria and getting Bob's approval. Use only in repos with an .agents/ workspace, when Bob asks to advance or finish a phase.
+disable-model-invocation: true
 ---
 
 # Transition Phase Skill

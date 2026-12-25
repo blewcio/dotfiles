@@ -1,7 +1,6 @@
 ---
 name: vault-refresh-status
 description: Chief-of-Staff-style refresh of a project vault's status files after a session or meeting — updates the project brain snapshot, action tracker, risk register, and decision log from what actually changed. Use when asked to "refresh status", "do a Chief of Staff pass", "update the project brain", or at the end of a working session on a PARA-structured project vault.
-compatibility: opencode
 ---
 
 # Vault Status Refresh — Chief-of-Staff pass

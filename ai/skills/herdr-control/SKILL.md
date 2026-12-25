@@ -1,6 +1,7 @@
 ---
 name: herdr-control
 description: Run commands or helper/reviewer agents in other herdr panes from inside a herdr pane. Use only when the user explicitly mentions herdr or asks for a pane, helper agent or reviewer; never for ordinary delegation. Requires HERDR_ENV=1.
+compatibility: Requires herdr inside a herdr pane (HERDR_ENV=1)
 ---
 
 Gate: run `test "${HERDR_ENV:-}" = 1`. If it fails, say you are not inside herdr and stop.

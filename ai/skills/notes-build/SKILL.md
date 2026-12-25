@@ -1,7 +1,7 @@
 ---
 name: notes-build
-description: Turn raw lecture material (AI-generated video/course summaries you paste in, slide decks, textbook excerpts) into structured, example-rich study notes — Key Concepts, Examples, Notes, and Key Learnings per section, plus a Table of Contents and a course Glossary. Use when building a course/lecture notes document from source material, extending one with more lectures, supplementing it from slide decks, or reviewing it for consistency and completeness.
-compatibility: opencode
+description: Build structured study notes (Key Concepts, Examples, Key Learnings, ToC, Glossary) from raw lecture material such as pasted video/course summaries, slide decks or textbook excerpts. Use when Bob gives source material to create or extend a course/lecture notes document. Not for polishing existing notes (use notes-cleanup).
+compatibility: python3 for the Markdown render check
 ---
 
 # Learning Notes — build and maintain course study notes

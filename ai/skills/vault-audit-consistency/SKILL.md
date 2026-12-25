@@ -1,7 +1,6 @@
 ---
 name: vault-audit-consistency
 description: Knowledge-Curator-style consistency audit of a PARA/knowledge-base style project vault — checks naming conventions, YAML frontmatter validity, cross-reference/link integrity, and file placement, then proposes fixes. Use when asked to "check the structure", "audit consistency", "check if the vault is still consistent", or before a major restructure.
-compatibility: opencode
 ---
 
 # Vault Consistency Audit — Knowledge-Curator pass

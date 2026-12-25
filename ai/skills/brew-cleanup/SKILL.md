@@ -1,7 +1,8 @@
 ---
 name: brew-cleanup
-description: Audit macOS Brewfile against installed packages, flag orphans, missing entries, and stale comments
-compatibility: opencode
+description: Audit the dotfiles Brewfile against installed Homebrew packages and flag orphans, missing entries and stale comments. Use when Bob asks to audit, clean up or sync the Brewfile, or after installing/removing packages by hand.
+compatibility: macOS with Homebrew
+disable-model-invocation: true
 ---
 
 ## What I do
@@ -19,7 +20,6 @@ compatibility: opencode
 ## When to use me
 
 Use this after installing or removing packages manually, or periodically to keep the Brewfile in sync with reality.
-Invoke me with: "run brew-cleanup" or "audit my Brewfile".
 
 ## Notes
 

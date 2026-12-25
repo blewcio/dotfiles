@@ -1,7 +1,6 @@
 ---
 name: project-status
-description: Display current project status across all workflow phases with ticket summary and next recommended actions
-compatibility: opencode
+description: Report product team progress from .agents/ (phase, ticket summary, next actions) and refresh .agents/status.md. Use only in repos that contain an .agents/ product team workspace. Not for PARA project vaults (use vault-refresh-status).
 ---
 
 # Project Status Skill

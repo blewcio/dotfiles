@@ -1,7 +1,6 @@
 ---
 name: project-next-ticket
-description: Find and assign the next available ticket for development (status Ready, no blocking dependencies)
-compatibility: opencode
+description: Pick the next Ready ticket without open dependencies from .agents/tickets/ and assign it for development. Use only in repos that contain an .agents/ product team workspace, when Bob or a developer agent asks what to work on next.
 ---
 
 # Next Ticket Skill

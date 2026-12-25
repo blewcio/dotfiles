@@ -1,7 +1,6 @@
 ---
 name: project-release
-description: Cut a semantic-versioned release of an app — pick the version bump, date the changelog entry, sync APP_VERSION, merge to main and tag. Also covers changelog format when setting one up.
-compatibility: opencode
+description: Cut a semantic-versioned release of an app: pick the version bump, date the changelog entry, sync APP_VERSION, merge to main and tag. Also defines the changelog format and the rules for recording changes under Unreleased. Use when Bob asks to release, tag or bump a version, or to set up a changelog.
 ---
 
 ## What I do
