@@ -1,0 +1,40 @@
+# Scripts, functions, aliases and the command index
+
+## `bin/` scripts
+
+On `PATH` via `shellrc.sh`.
+
+- **Naming:** `kebab-case`, no file extension (`tmux-cht`, `pic-sort-by-date`). They're typed like commands. Exception: `fasd`, vendored under its upstream name because integrations look for it.
+- **Header:** every script starts with a comment saying what it does. The **first sentence** is the description shown in listings.
+- Don't list scripts in docs by hand; run `cmds`, `funcs` or `fhelp <name>`, or read [COMMANDS.md](COMMANDS.md).
+
+Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` (vault tooling), `pic-*` and `vid-*` (media sorting/conversion), `docker-backup`, `cmd-index`, `link-skills`, `fasd`.
+
+`link-skills` is the one script called from `deploy.sh` itself; see [ai-integration.md](ai-integration.md).
+
+## Adding functions and aliases
+
+Add to the matching file in `shell.d/` (see [architecture.md](architecture.md)); it's sourced on next shell start or with the `reload` alias. Document in code, because `bin/cmd-index` builds everything from comments:
+
+- **Function:** a `# One-line description` directly above it. `## Heading` only marks a section.
+- **Alias:** trailing `# description` on the same line. A bare alias of a function or script inherits that target's description.
+- **Script:** a summary sentence in the header.
+- Start a description with `Internal` to keep it out of the listings.
+- Longer functions in `shell.d/` also get a short explanation of what they do.
+
+## `cmd-index` workflow
+
+`bin/cmd-index` parses the dotfiles sources (not the running shell) and powers `cmds`, `aliases`, `funcs`, `fhelp` (`shell.d/func_docs.sh`) and `COMMANDS.md`.
+
+```sh
+cmd-index --missing --list              # find undocumented entries
+cmd-index --markdown > doc/COMMANDS.md  # regenerate the cheat sheet (run from ~/dotfiles)
+```
+
+`COMMANDS.md` is **not** refreshed automatically (no git hook). After adding, renaming, removing or re-describing an alias, function or script, regenerate it and commit it with the change. It contains only public commands, never anything from `private/`.
+
+## Shell testing
+
+- Shell config: `source ~/dotfiles/shellrc.sh` or `reload`.
+- tmux: `prefix+S`. git: changes apply immediately.
+- Keep scripts idempotent and don't assume a particular machine.

@@ -1,0 +1,34 @@
+# Application configs (`config/`)
+
+One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployment.md](deployment.md)). New tool: add `config/<app>/`, a symlink line in `deploy.sh`, and a row here.
+
+| Dir | Tool / purpose | Notes |
+| --- | --- | --- |
+| `git/` | `gitconfig`, `gitignore_global` | `git-delta` pager (side-by-side, `navigate`, Catppuccin feature via an `include` of `~/.config/delta/themes/catppuccin.gitconfig`), `merge.conflictstyle = diff3`, `credential.helper = store`. User name/email are set here; update on a new identity |
+| `tmux/` | `tmux.conf`, `sessions/` | See below |
+| `herdr/` | `config.toml` | herdr terminal multiplexer for agents; keys in [keys_herdr.md](keys_herdr.md); session helpers `hp`/`hw`/`hs` in `shell.d/func.sh` |
+| `zsh/` | `zsh_plugins.txt`, `catppuccin-fzf.zsh` | Antidote plugin list; fzf theme sourced directly by `shellrc.sh` |
+| `p10k/` | `p10k-catppuccin.zsh` | Powerlevel10k prompt |
+| `bat/`, `btop/`, `delta/`, `lsd/`, `yazi/` | CLI tools | Each has a `themes/` submodule (Catppuccin) linked by `deploy.sh`; variant is `CATPPUCCIN_VARIANT` (mocha) |
+| `fd/`, `ripgrep/` | ignore lists | `ripgrep/ignore` becomes `~/.ignore` |
+| `fastfetch/` | `config.jsonc` | System info shown at shell start |
+| `lazygit/` | `config.yml` | macOS path is `~/Library/Application Support/lazygit/` |
+| `mc/` | `mc.keymap` | Midnight Commander keys |
+| `pet/` | `snippet.toml` | CLI snippet manager |
+| `visidata/` | `visidatarc` | Needs `xlrd`/`openpyxl` for Excel |
+| `iterm/` | iTerm2 profile and Catppuccin colours | `catppuccin-mocha.itermcolors` is downloaded by `deploy.sh`; import it manually in iTerm2 |
+| `claude_desktop/` | `claude_desktop_config.json` | Claude Desktop MCP config → `~/.config/claude/` |
+| `opencode/` | `opencode.json` | OpenCode config |
+| `obsidian/` | `plugins.txt`, `vault-template/` | Standard vault template; see below |
+
+## tmux (`config/tmux/tmux.conf`)
+
+- Prefix **`C-Space`**; vim-style navigation and copy mode; smart vim-tmux pane navigation (works with vim-tmux-navigator from `vim-config`). Full binding list: [keys_tmux.md](keys_tmux.md); audits: [tmux_bindings_analysis.md](tmux_bindings_analysis.md).
+- Plugins (TPM, installed with `prefix+I`, updated with `prefix+U`): resurrect, continuum, tmux-jump, tmux-fzf, prefix-highlight, extrakto, catppuccin (mocha, rounded windows). The TPM `run` line must stay at the very bottom.
+- Reload: `prefix+S`.
+- Helper scripts in `bin/`: `tmux-sessionizer`, `tmux-session-switcher`, `tmux-dev`, `tmux-cht`.
+- **Session layouts** (`sessions/`): `tmux-sessionizer` runs `<project>.sh` or `default.sh` once after creating a session (looked up first in `private/tmux-sessions/`, then here). Layouts live outside projects on purpose, so a cloned repo can't execute code. Scripts receive `SESSION` and `DIR`. Details: `config/tmux/sessions/README.md`.
+
+## Obsidian template (`config/obsidian/`)
+
+`vault-template/` is the standard vault config; `plugins.txt` lists community plugins (GitHub repo per plugin). Plugin code is **not** in git: `bin/obsidian-fetch-plugins` downloads it into a local cache, `bin/obsidian-new-vault <path>` creates a vault, `bin/obsidian-sync-vault <path>` merges template updates into an existing vault (template wins on keys it defines; vault-only keys and each plugin's `data.json` are kept; old config backed up). Details: `config/obsidian/README.md`.

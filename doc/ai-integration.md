@@ -1,0 +1,39 @@
+# AI agents integration (`ai/`)
+
+`ai/` is the source of truth for Claude Code, OpenCode and Copilot CLI configuration. `deploy.sh` and `bin/link-skills` deploy it.
+
+| Source | Deployed to |
+| --- | --- |
+| `ai/CLAUDE.md` (Bob's **global** instructions; not this repo's project guide) | `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md` (plain symlinks, single source) |
+| `ai/agents/` (whole directory) | `~/.claude/agents`, `~/.copilot/agents` |
+| `ai/skills/<name>/` (each dir) | `~/.claude/skills/<name>`; `~/.config/opencode/skills` and `~/.copilot/skills` point at the same directory |
+| `private/skills/<name>/` | merged into the same `~/.claude/skills/` |
+| `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/.config/claude/` |
+
+The repo's own `CLAUDE.md` (project guide) and `ai/CLAUDE.md` (global) are different files; edit the right one.
+
+## `bin/link-skills`
+
+Needed as a separate script because skills merge from two sources (tracked `ai/skills`, private `private/skills`) per item. It:
+
+- replaces a whole-directory `~/.claude/skills` symlink with a real directory;
+- points the OpenCode and Copilot skills dirs at it (`ln -sfn`);
+- per skill: `[ok]` if already linked, `[update]` if the link points elsewhere, `[skip]` if a real directory exists (never overwritten), `[linked]` for new ones.
+
+Run it manually after adding a skill; no full `deploy.sh` needed.
+
+## Skills and conventions
+
+- Name every skill `<domain>-<action>`; the directory name must equal `name:` in its `SKILL.md`.
+- Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the `product-team/` group (`project-init`, `project-next-ticket`, `project-status`, `project-transition-phase`).
+- `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
+
+## Product Team workflow
+
+Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); skills in `ai/skills/product-team/`. The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
+
+Other agent: `ai/agents/linux-network-expert.md`.
+
+## herdr
+
+herdr hooks for Claude Code and Copilot are installed by `deploy.sh` (see [deployment.md](deployment.md)). Config and keys: [config-apps.md](config-apps.md), [keys_herdr.md](keys_herdr.md).
