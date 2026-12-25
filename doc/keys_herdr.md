@@ -11,6 +11,8 @@ Keys marked *custom* differ from herdr's defaults.
 | `prefix g` | Go-to picker: jump to any agent or terminal, grouped by workspace (`/` searches) |
 | `prefix w` | Workspace picker |
 | `prefix o` | Open the target of the latest notification |
+| `prefix alt+1`..`9` | Focus the Nth agent *(custom)* |
+| `prefix ;` | Back to the previously focused pane *(custom, like tmux)* |
 | `prefix h/j/k/l` | Focus the pane left / down / up / right |
 | `prefix tab` / `prefix shift+tab` | Next / previous pane |
 
@@ -21,9 +23,12 @@ Keys marked *custom* differ from herdr's defaults.
 | `prefix c` | New tab |
 | `prefix n` / `prefix p` | Next / previous tab |
 | `prefix 1`..`9` | Jump to tab by number |
+| `alt+shift+left` / `alt+shift+right` | Move the tab toward the front / back *(custom)* |
 | `prefix shift+t` | Rename tab |
 | `prefix shift+x` | Close tab |
 | `prefix shift+n` | New workspace |
+| `prefix shift+1`..`9` | Jump to workspace by number *(custom)* |
+| `prefix shift+g` | New git worktree + workspace (checkout in `~/projects/worktrees`) |
 | `prefix shift+w` | Rename workspace |
 | `prefix shift+d` | Close workspace |
 
@@ -39,6 +44,17 @@ Keys marked *custom* differ from herdr's defaults.
 | `prefix r` | Resize mode |
 | `prefix shift+p` | Rename pane |
 | `prefix b` | Toggle the sidebar |
+
+## Popups
+
+| Key | Action |
+|-----|--------|
+| `prefix alt+g` | lazygit popup *(custom)* |
+| `prefix alt+s` | Scratch shell popup *(custom)* |
+
+## Notifications
+
+Background agents that finish or need input raise a system notification after 3 s (`[ui.toast]`); the sidebar sorts blocked/done agents first. `prefix o` jumps to the one that notified.
 
 ## Scrollback & Copy
 
