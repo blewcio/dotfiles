@@ -30,7 +30,7 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 
 - Name every skill `<domain>-<action>`; the directory name must equal `name:` in its `SKILL.md`.
 - Layout per skill: `SKILL.md` (procedure; description says when to use it), optional `references/` (loaded on demand), `templates/`, `scripts/` (referenced by paths relative to the skill dir), and `evals/triggers.md` (prompts that should and should not trigger it; re-check after changing a description).
-- Tracked skills (see `ls ai/skills`): `brew-cleanup`, `herdr-control`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the product team skills `team-init`, `team-status`, `team-next-ticket`, `team-advance-phase` (domain `team-` so they do not collide with `project-release`).
+- Tracked skills (see `ls ai/skills`): `ai-create`, `brew-cleanup`, `herdr-control`, `linux-troubleshoot`, `notes-build`, `notes-cleanup`, `project-release`, `vault-audit-consistency`, `vault-refresh-status`, and the product team skills `team-init`, `team-status`, `team-next-ticket`, `team-advance-phase` (domain `team-` so they do not collide with `project-release`).
 - `herdr-control` is only for explicit herdr requests (requires `HERDR_ENV=1`).
 - New skills and agents: use `ai-create`. It decides between skill, agent, script and `CLAUDE.md` rule (`ai/skills/ai-create/references/decision-guide.md`) and builds from its `templates/`.
 
@@ -49,11 +49,10 @@ Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails
 
 Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); its skills are the flat `ai/skills/team-*` dirs. The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
 
-Other agent: `ai/agents/linux-network-expert.md`.
 
 ## Agent frontmatter policy
 
-- Every agent sets `model:` deliberately: `opus` for thinkers and architects (product-designer, ux-ui-designer, software-architect, linux-network-expert), `sonnet` for workers (product-manager, software-developer, qa-engineer).
+- Every agent sets `model:` deliberately: `opus` for thinkers and architects (product-designer, ux-ui-designer, software-architect), `sonnet` for workers (product-manager, software-developer, qa-engineer).
 - Every agent lists `tools:` (least privilege). Only `software-developer` omits it and gets all tools. Spec-writing agents get Read/Write/Edit/Glob/Grep without Bash; `qa-engineer` may Edit only ticket files (stated in its body), never code.
 - `description:` is one or two sentences saying when to use the agent; no `<example>` blocks, since descriptions are loaded into every session.
 - Agents are thin (about 30-50 lines): role, input, boundaries, a numbered procedure, when to ask Bob, output. A procedure only that agent uses stays in the agent (loaded only when it runs); it moves into a skill only when Bob or another agent needs it too (e.g. `software-developer` preloads `team-next-ticket`). Generic advice the model already knows is left out.
