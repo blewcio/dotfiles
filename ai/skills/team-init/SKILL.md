@@ -19,6 +19,7 @@ Create the `.agents/` directory in the current project for the product team (pro
 | `adr.md` | `.agents/decisions/NNN-title.md` | software-architect |
 | `backlog.md` | `.agents/backlog.md` | product-manager |
 | `ticket.md` | `.agents/tickets/TICKET-NNN.md` | product-manager |
+| `qa-report.md` | QA Report section in a ticket | qa-engineer |
 | `status.md` | `.agents/status.md` | team-status skill |
 
 The agents read the copies in `.agents/templates/`, so the project stays self-contained and works with any agent CLI. Change a structure only here; existing projects keep their copy until `team-init` refreshes it.

@@ -30,6 +30,7 @@
 **In Progress**: 0
 **Dev Complete**: 0
 **QA Pass**: 0
+**QA Fail**: 0
 **Blocked**: 0
 
 ---

@@ -16,8 +16,8 @@ This file is the workflow overview. Details live in one place each:
 | ux-ui-designer | opus | `design.md` (+ `wireframes/`): user flows, wireframes, design system, accessibility |
 | software-architect | opus | `architecture.md`, `decisions/NNN-title.md` (ADRs) |
 | product-manager | sonnet | `backlog.md`, `tickets/TICKET-NNN.md` (2–8 h tickets with acceptance criteria) |
-| software-developer | sonnet | code and tests for one ticket; sets it to Dev Complete |
-| qa-engineer | sonnet | QA Pass / QA Fail with findings in the ticket; never edits code |
+| software-developer | sonnet | code and tests for one ticket (picks it with the preloaded `team-next-ticket`); sets it to Dev Complete |
+| qa-engineer | sonnet | QA Pass / QA Fail with a QA report (`templates/qa-report.md`) in the ticket; never edits code |
 
 | Skill | Use |
 |---|---|
@@ -40,7 +40,7 @@ DELIVERY      Bob reviews the result and ships
 | Phase | Say | Result |
 |---|---|---|
 | Setup | "Initialize agent project workflow" | `team-init` creates `.agents/` |
-| Concept | "I want to discuss my project idea with the product designer" | discovery conversation, `concept.md` |
+| Concept | "I want to discuss my project idea with the product designer" | the designer returns discovery questions, the main session asks you and calls it again; then `concept.md` |
 | Design | "Concept approved, move to design phase" | `design.md` |
 | Architecture | "Move to architecture phase" | `architecture.md` + ADRs |
 | Planning | "Architecture approved, create tickets" | backlog and tickets |
@@ -68,6 +68,8 @@ DELIVERY      Bob reviews the result and ships
                  ↑                          ↘ ❌ QA Fail ─┘
 🔴 Blocked: waiting on another ticket
 ```
+
+These six statuses are the only ones; agents and skills use exactly these labels.
 
 ## Practices
 
