@@ -15,7 +15,8 @@
 #   agents  (ai/agents/**/*.md)
 #     - name == file name, description <= 600 chars and without <example>
 #       blocks, model set, tools or disallowedTools listed (or "# tools: all"
-#       marks it intended), every skills: entry exists and can be preloaded
+#       marks it intended), every skills: entry exists and can be preloaded,
+#       and model has a Copilot mapping in bin/copilot-agent-models
 #   ai/CLAUDE.md
 #     - no machine-specific iTerm2 text (belongs in ~/.claude/iterm2.local.md)
 #   ~/.claude/settings.json (this machine only, warning)
@@ -30,6 +31,7 @@ SKILL_DIRS = [DOTFILES / "ai/skills", DOTFILES / "private/ai/skills"]
 AGENT_DIR = DOTFILES / "ai/agents"
 GLOBAL_MD = DOTFILES / "ai/CLAUDE.md"
 SETTINGS = Path.home() / ".claude/settings.json"
+COPILOT_MODELS = DOTFILES / "bin/copilot-agent-models"
 
 # skill-relative paths such as `references/x.md`; the lookbehind skips
 # project paths like `.agents/templates/x.md` and `../other-skill/scripts/x`
@@ -125,6 +127,15 @@ def lint_skill(d: Path):
         warn(d, "no evals/triggers.md")
 
 
+def copilot_aliases():
+    """Model aliases mapped by bin/copilot-agent-models (keys of its MODEL_MAP)."""
+    if not COPILOT_MODELS.is_file():
+        return None
+    text = COPILOT_MODELS.read_text(encoding="utf-8")
+    block = re.search(r"MODEL_MAP = \{(.*?)\}", text, re.S)
+    return set(re.findall(r'"([\w.-]+)":', block.group(1))) if block else None
+
+
 def lint_agent(f: Path):
     fm, raw = frontmatter(f)
     if fm is None:
@@ -139,8 +150,13 @@ def lint_agent(f: Path):
         err(f, "description contains <example> blocks (loaded in every session)")
     elif len(desc) > 600:
         warn(f, f"description is {len(desc)} chars; keep it to 1-2 sentences")
-    if not fm.get("model"):
+    model = fm.get("model")
+    if not model:
         warn(f, "no model set")
+    else:
+        aliases = copilot_aliases()
+        if aliases is not None and model != "inherit" and model not in aliases:
+            warn(f, f"model '{model}' has no MODEL_MAP entry in bin/copilot-agent-models (Copilot falls back to inherit)")
     if not ({"tools", "disallowedTools"} & fm.keys()) and not any(l.strip().startswith("# tools: all") for l in raw):
         warn(f, "no tools/disallowedTools; add one, or '# tools: all' if all tools are intended")
     for skill in yaml_list(raw, "skills"):
