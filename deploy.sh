@@ -252,7 +252,7 @@ ln -sf $DOTFILES_DIR/config/fd/ignore ~/.config/fd/ignore
 
 mkdir -p ~/.config/bat
 ln -sf $DOTFILES_DIR/config/bat/config ~/.config/bat/config
-ln -sf $DOTFILES_DIR/config/bat/themes/themes ~/.config/bat/themes
+ln -sfn $DOTFILES_DIR/config/bat/themes/themes ~/.config/bat/themes
 
 # Rebuild bat cache with new themes
 if command -v bat >/dev/null 2>&1; then
