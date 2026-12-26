@@ -15,6 +15,7 @@ One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployme
 | `lazygit/` | `config.yml` | macOS path is `~/Library/Application Support/lazygit/` |
 | `mc/` | `mc.keymap` | Midnight Commander keys |
 | `pet/` | `snippet.toml` | CLI snippet manager |
+| `topgrade/` | `topgrade.toml` → `~/.config/topgrade.toml` | Updates OS, brew casks, mas, npm, uv, Claude Code etc. in one run. Disables steps `update.sh` already covers (shell, tmux, vim, pip3, git_repos) and runs `update.sh --no-packages` as a custom command. `brew_formula` is disabled because topgrade only detects brew in `/opt/homebrew` or `/usr/local`; a pre-command upgrades formulae instead. `uv` is disabled because `uv self update` fails for a brew-installed uv; a custom command runs `uv tool upgrade --all`. Used by the `housekeeping` alias |
 | `visidata/` | `visidatarc` | Needs `xlrd`/`openpyxl` for Excel |
 | `iterm/` | iTerm2 profile and Catppuccin colours | `catppuccin-mocha.itermcolors` is downloaded by `deploy.sh`; import it manually in iTerm2 |
 | `claude_desktop/` | `claude_desktop_config.json` | Claude Desktop MCP config → `~/.config/claude/` |

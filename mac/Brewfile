@@ -51,6 +51,7 @@ brew "eza"                 # Improved ls, exa is not maintained anymore
 brew "lsd"                 # Improved ls
 brew "dust"                # Fast file/directory space utilization
 brew "duf"                 # Disk space utilization
+brew "topgrade"            # Update all package managers and tools in one run (housekeeping alias)
 brew "yazi"                # Lighting fast file manager written in Rust
 brew "fclones"             # The fastests file dupplicate finder
 brew "up"                  # Command for writing and testing pipelines

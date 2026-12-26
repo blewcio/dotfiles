@@ -1,0 +1,183 @@
+#!/bin/bash
+# Report and clean package caches, old logs and the trash; dry run unless --apply is given.
+#
+# Cleans only targets that are safe to remove and rebuild on demand:
+#   Homebrew cache and orphaned dependencies, npm/uv/pip caches, logs older than
+#   30 days (macOS ~/Library/Logs), Xcode DerivedData, and the trash (asks first).
+# Never touches ~/Downloads, app caches in ~/Library/Caches or ~/.cache (those are
+# only listed), Docker data or Time Machine snapshots.
+#
+# Usage: sys-cleanup [--apply] [--yes]
+#   --apply  Actually clean (default: only show what would be cleaned and its size)
+#   --yes    With --apply, empty the trash without asking
+
+set -u
+
+APPLY=0
+YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --apply) APPLY=1 ;;
+    --yes | -y) YES=1 ;;
+    -h | --help)
+      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg (see --help)" >&2
+      exit 1
+      ;;
+  esac
+done
+
+IS_MAC=0
+[ "$(uname)" = "Darwin" ] && IS_MAC=1
+LOG_DAYS=30
+TOTAL_KB=0
+
+has() { command -v "$1" >/dev/null 2>&1; }
+
+# Size of a path in KB (0 if missing or unreadable)
+size_kb() {
+  [ -e "$1" ] || { echo 0; return; }
+  du -sk "$1" 2>/dev/null | awk '{s+=$1} END {print s+0}'
+}
+
+# Human-readable size from KB
+human() {
+  awk -v k="$1" 'BEGIN {
+    if (k >= 1048576) printf "%.1f GB", k/1048576
+    else if (k >= 1024) printf "%.0f MB", k/1024
+    else printf "%d KB", k }'
+}
+
+# Free space on the home volume in KB
+free_kb() { df -k "$HOME" | awk 'NR==2 {print $4}'; }
+
+# Print one target line and, with --apply, run its clean command
+# Usage: step "Name" size_kb command...
+step() {
+  local name="$1" kb="$2"
+  shift 2
+  TOTAL_KB=$((TOTAL_KB + kb))
+  printf "  %-34s %10s\n" "$name" "$(human "$kb")"
+  if [ $APPLY -eq 1 ] && [ "$kb" -gt 0 ]; then
+    if ! "$@" >/dev/null 2>&1; then
+      echo "    ✗ failed: $*"
+    fi
+  fi
+}
+
+# Old log files: delete files older than LOG_DAYS, keep the directory structure
+old_logs_kb() {
+  find "$1" -type f -mtime +$LOG_DAYS -exec du -k {} + 2>/dev/null | awk '{s+=$1} END {print s+0}'
+}
+delete_old_logs() { find "$1" -type f -mtime +$LOG_DAYS -delete 2>/dev/null; }
+
+# Remove the contents of a directory but keep the directory itself
+empty_dir() { find "$1" -mindepth 1 -maxdepth 1 -exec /bin/rm -rf {} +; }
+
+FREE_BEFORE=$(free_kb)
+
+if [ $APPLY -eq 1 ]; then
+  echo "Cleaning (sizes are before cleanup):"
+else
+  echo "Dry run, nothing is deleted. Reclaimable (run with --apply to clean):"
+fi
+
+# ---- Package manager caches (each tool cleans its own cache) ----
+if has brew; then
+  step "Homebrew cache + orphans" "$(size_kb "$(brew --cache)")" \
+    sh -c 'brew cleanup --prune=all -s && brew autoremove'
+fi
+if has npm; then
+  step "npm cache" "$(size_kb "$HOME/.npm/_cacache")" npm cache clean --force
+fi
+if has uv; then
+  # prune keeps entries still in use, so this frees less than the size shown
+  step "uv cache (prunes unused only)" "$(size_kb "$(uv cache dir 2>/dev/null)")" uv cache prune
+fi
+if has pip3; then
+  PIP_CACHE=$(pip3 cache dir 2>/dev/null)
+  [ -n "$PIP_CACHE" ] && step "pip cache" "$(size_kb "$PIP_CACHE")" pip3 cache purge
+fi
+
+# ---- Logs and build artefacts ----
+if [ $IS_MAC -eq 1 ] && [ -d "$HOME/Library/Logs" ]; then
+  step "Logs older than $LOG_DAYS days" "$(old_logs_kb "$HOME/Library/Logs")" \
+    delete_old_logs "$HOME/Library/Logs"
+fi
+DERIVED="$HOME/Library/Developer/Xcode/DerivedData"
+if [ -d "$DERIVED" ]; then
+  step "Xcode DerivedData" "$(size_kb "$DERIVED")" empty_dir "$DERIVED"
+fi
+
+# ---- Trash (always confirmed unless --yes) ----
+if [ $IS_MAC -eq 1 ]; then
+  TRASH="$HOME/.Trash"
+else
+  TRASH="${XDG_DATA_HOME:-$HOME/.local/share}/Trash"
+fi
+if [ -d "$TRASH" ]; then
+  if ls "$TRASH" >/dev/null 2>&1; then
+    TRASH_KB=$(size_kb "$TRASH")
+    printf "  %-34s %10s\n" "Trash" "$(human "$TRASH_KB")"
+    TOTAL_KB=$((TOTAL_KB + TRASH_KB))
+  else
+    # macOS blocks reading ~/.Trash unless the terminal has Full Disk Access
+    TRASH_KB=-1
+    printf "  %-34s %10s\n" "Trash" "unknown"
+  fi
+  if [ $APPLY -eq 1 ] && [ "$TRASH_KB" -ne 0 ]; then
+    choice=n
+    if [ $YES -eq 1 ]; then
+      choice=y
+    else
+      read -r -p "    Empty the trash? This cannot be undone. (y/n): " choice
+    fi
+    if [ "$choice" = "y" ] || [ "$choice" = "Y" ]; then
+      if [ $IS_MAC -eq 1 ]; then
+        # Finder can empty the trash without Full Disk Access (asks once for Automation permission)
+        osascript -e 'tell application "Finder" to empty trash' >/dev/null 2>&1 ||
+          echo "    ✗ failed to empty the trash via Finder"
+      else
+        empty_dir "$TRASH/files" 2>/dev/null
+        empty_dir "$TRASH/info" 2>/dev/null
+      fi
+    else
+      echo "    Trash kept"
+    fi
+  fi
+fi
+
+echo "  ----------------------------------------------"
+printf "  %-34s %10s\n" "Total" "$(human "$TOTAL_KB")"
+
+# ---- Report only: large app caches (rebuilt by the apps, so not cleaned) ----
+echo ""
+echo "Largest app caches (not cleaned; clear inside the app if needed):"
+if [ $IS_MAC -eq 1 ]; then
+  CACHE_DIRS="$HOME/Library/Caches $HOME/.cache"
+else
+  CACHE_DIRS="${XDG_CACHE_HOME:-$HOME/.cache}"
+fi
+# shellcheck disable=SC2086 # CACHE_DIRS is a list of paths without spaces
+for d in $CACHE_DIRS; do
+  [ -d "$d" ] && du -sk "$d"/* 2>/dev/null
+done | sort -rn | head -5 | while read -r kb path; do
+  printf "  %-34s %10s\n" "${path/#$HOME/~}" "$(human "$kb")"
+done
+
+if has docker; then
+  echo ""
+  echo "Docker (not cleaned; 'docker system prune' would remove stopped containers):"
+  docker system df 2>/dev/null | sed 's/^/  /'
+fi
+
+echo ""
+echo "~/Downloads is never touched."
+
+if [ $APPLY -eq 1 ]; then
+  FREE_AFTER=$(free_kb)
+  echo "Freed on disk: $(human $((FREE_AFTER - FREE_BEFORE > 0 ? FREE_AFTER - FREE_BEFORE : 0)))"
+fi

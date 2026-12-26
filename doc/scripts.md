@@ -8,9 +8,13 @@ On `PATH` via `shellrc.sh`.
 - **Header:** every script starts with a comment saying what it does. The **first sentence** is the description shown in listings.
 - Don't list scripts in docs by hand; run `cmds`, `funcs` or `fhelp <name>`, or read [COMMANDS.md](COMMANDS.md).
 
-Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` (vault tooling), `pic-*` and `vid-*` (media sorting/conversion), `docker-backup`, `cmd-index`, `link-skills`, `ai-lint`, `copilot-agent-models`, `fasd`.
+Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` (vault tooling), `pic-*` and `vid-*` (media sorting/conversion), `docker-backup`, `sys-cleanup`, `cmd-index`, `link-skills`, `ai-lint`, `copilot-agent-models`, `fasd`.
 
 `link-skills` and `copilot-agent-models` are called from `deploy.sh` itself; see [ai-integration.md](ai-integration.md). `ai-lint` (Python, standard library only) checks the `ai/` skills and agents; see the same file.
+
+### Housekeeping (`sys-cleanup`, `housekeeping`)
+
+`housekeeping` runs `topgrade` (updates, see [config-apps.md](config-apps.md)) and then `sys-cleanup --apply`. `sys-cleanup` is a dry run by default and only cleans targets that rebuild on demand: brew cache and orphans, npm/uv/pip caches, logs older than 30 days, Xcode DerivedData, and the trash (asks first; on macOS emptied through Finder, so it works without Full Disk Access). It deliberately never touches `~/Downloads`, app caches in `~/Library/Caches`/`~/.cache` (only listed), Docker data (`docker system prune` would delete stopped containers such as the one `docker-backup` saves) or Time Machine snapshots.
 
 ## Adding functions and aliases
 

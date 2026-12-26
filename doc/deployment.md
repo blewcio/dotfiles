@@ -53,7 +53,7 @@ Prompts (`read -p`) gate the optional installs. A TODO in the script notes a pla
 
 ## `./update.sh`
 
-Updates everything `deploy.sh` installed: submodules (`submodule update --remote --merge`, then rebuilds the bat cache), plugin managers and their plugins (Antidote, ble.sh, TPM, Vundle), the vim-config repo, and on macOS the iTerm2 shell integration and Catppuccin colours. Idempotent. It sets an `UPDATES_PERFORMED` flag for the summary.
+Updates everything `deploy.sh` installed: submodules (`submodule update --remote --merge`, then rebuilds the bat cache), plugin managers and their plugins (Antidote, ble.sh, TPM, Vundle), the vim-config repo, and on macOS the iTerm2 shell integration and Catppuccin colours. Idempotent. It sets an `UPDATES_PERFORMED` flag for the summary. It ends by asking whether to update Homebrew/APT; `--no-packages` skips that section (topgrade calls it this way, see the `topgrade/` row in [config-apps.md](config-apps.md)).
 
 ## Ansible alternative
 

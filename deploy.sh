@@ -280,6 +280,8 @@ ln -sf $DOTFILES_DIR/config/pet/snippet.toml ~/.config/pet/snippet.toml
 mkdir -p ~/.config/herdr
 ln -sf $DOTFILES_DIR/config/herdr/config.toml ~/.config/herdr/config.toml
 
+ln -sf $DOTFILES_DIR/config/topgrade/topgrade.toml ~/.config/topgrade.toml
+
 # herdr agent integrations: SessionStart hooks that let herdr resume Claude Code
 # and Copilot CLI sessions after a restart. They edit each agent's settings.json
 # (outside dotfiles), so install only when herdr and the agent's config dir exist

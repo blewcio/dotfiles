@@ -25,6 +25,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `dust` | `dust -r` | Disk usage with the largest entries at the bottom, like tree (dust) | shell.d/aliases.sh |
 | `fasd-cleanup` | `fasd -l \| while read f; do [ ! -e "$f" ] && fasd -D "$f"; done && echo "Cleaned stale fasd entries"` | Remove deleted files and dirs from the fasd database | shell.d/aliases.sh |
 | `h` | `cd $HOME` | Go to the home directory (tilde is awkward to type on a German layout) | shell.d/aliases.sh |
+| `housekeeping` | `topgrade; sys-cleanup --apply` | Update all software (topgrade), then clean caches, old logs and trash | shell.d/aliases.sh |
 | `http-server` | `python3 -m http.server` | Serve the current directory on port 8000 | shell.d/aliases.sh |
 | `installed-packages` | `brew leaves` | List manually installed packages (brew leaves) | shell.d/aliases.sh |
 | `installed-packages` | `comm -23 <(apt-mark showmanual \| sort -u) <(gzip -dc /var/log/installer/initial-status.gz \| sed -n 's/^Package: //p' \| sort -u)` | List manually installed apt packages | shell.d/aliases.sh |
@@ -203,6 +204,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `obsidian-sync-vault` | Sync an existing Obsidian vault's config with Bob's standard template |
 | `pic-info` | Check if pictures have timestamp and GPS location |
 | `pic-sort-by-date` | Sort pictures into YEAR/MONTH directories |
+| `sys-cleanup` | Report and clean package caches, old logs and the trash; dry run unless --apply is given |
 | `tmux-cht` | Prompt for a query and show its cheat.sh answer in a new tmux window |
 | `tmux-dev` | Start the "dev" tmux session with a three-pane layout (git status, vim, shell) |
 | `tmux-session-switcher` | Quick switch between existing tmux sessions using an fzf popup |

@@ -1,0 +1,31 @@
+# Topgrade config: one command to update macOS/Linux, package managers and tools.
+# Symlinked to ~/.config/topgrade.toml by deploy.sh. Full reference: topgrade --config-reference
+# Run via the `housekeeping` alias (topgrade, then sys-cleanup).
+
+[misc]
+# Ask for the sudo password once at the start, not in the middle of the run
+pre_sudo = true
+
+# Steps handled elsewhere:
+# - shell, tmux, vim, pip3: update.sh updates antidote, tpm, Vundle, Lazy.nvim and the visidata pip packages
+# - git_repos: update.sh updates the dotfiles submodules; don't pull ~/dotfiles while on a feature branch
+# - brew_formula: topgrade only finds brew in /opt/homebrew or /usr/local, not in ~/.homebrew,
+#   so formulae are upgraded by the pre-command below (cask upgrades still work via the brew_cask step)
+# - uv: its step runs `uv self update`, which fails for a brew-installed uv; brew updates uv,
+#   the "uv tools" command below upgrades the tools, sys-cleanup prunes the cache
+disable = ["shell", "tmux", "vim", "pip3", "git_repos", "brew_formula", "uv"]
+
+# Let the update tools remove their own old versions and caches (brew cleanup, uv cache prune, ...)
+cleanup = true
+
+# Only notify when something went wrong
+notify_end = "on_failure"
+
+[pre_commands]
+# Run before the cask step so `brew update` has refreshed the taps
+"Homebrew formulae" = "if command -v brew >/dev/null 2>&1; then brew update && brew upgrade --formula && brew autoremove; fi"
+
+[commands]
+"uv tools" = "if command -v uv >/dev/null 2>&1; then uv tool upgrade --all; fi"
+# Dotfiles plugins and submodules; --no-packages skips the brew/apt section topgrade already covers
+"Dotfiles (update.sh)" = "bash ~/dotfiles/update.sh --no-packages"

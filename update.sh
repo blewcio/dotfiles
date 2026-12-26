@@ -3,10 +3,14 @@
 # Dotfiles Update Script
 # Updates all third-party tools and plugins installed by deploy.sh
 #
-# Usage: ./update.sh
+# Usage: ./update.sh [--no-packages]
+#   --no-packages  Skip the Homebrew/APT section (used by topgrade, which updates those itself)
 #
 
 DOTFILES_DIR=~/dotfiles
+
+SKIP_PACKAGES=0
+[ "$1" = "--no-packages" ] && SKIP_PACKAGES=1
 
 echo "================================"
 echo "Dotfiles Update Starting..."
@@ -213,6 +217,9 @@ fi
 # ============================================
 
 echo ""
+if [ $SKIP_PACKAGES -eq 1 ]; then
+  echo "Skipping package managers (--no-packages)"
+else
 echo "Checking package managers..."
 
 # Homebrew (macOS)
@@ -238,6 +245,7 @@ if [ "$(uname)" = "Linux" ] && command -v apt-get >/dev/null 2>&1; then
     UPDATES_PERFORMED=1
   fi
 fi
+fi # SKIP_PACKAGES
 
 # ============================================
 # Summary
