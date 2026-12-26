@@ -1,6 +1,6 @@
 ---
 name: notes-build
-description: Build structured study notes (Key Concepts, Examples, Key Learnings, ToC, Glossary) from raw lecture material such as pasted video/course summaries, slide decks or textbook excerpts. Use when Bob gives source material to create or extend a course/lecture notes document. Not for polishing existing notes (use notes-cleanup).
+description: Build or extend structured study notes (Key Concepts, Examples, Key Learnings, ToC, Glossary) from raw lecture material such as pasted video/course summaries, slide decks or textbook excerpts. Use when Bob gives source material to create course notes or to add new lectures or modules to an existing course notes document. Not for polishing existing notes (use notes-cleanup).
 compatibility: uv (or python3 with venv) for the Markdown check script
 ---
 

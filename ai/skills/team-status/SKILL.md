@@ -1,6 +1,6 @@
 ---
 name: team-status
-description: Report product team progress from .agents/ (phase, ticket summary, next actions) and refresh .agents/status.md. Use only in repos that contain an .agents/ product team workspace. Not for PARA project vaults (use vault-refresh-status).
+description: Show the product team dashboard for an .agents/ workspace (phase, ticket counts by status, blockers, next actions) and refresh .agents/status.md, which the other team skills and agents read. Use for "show project status" and any question about the phase, progress or ticket counts of such a project. Not for PARA project vaults (use vault-refresh-status).
 ---
 
 # Project Status Skill

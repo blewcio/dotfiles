@@ -5,10 +5,18 @@ Check that the skill is chosen for the first list and not for the second. Run ea
 ## Should trigger
 
 - Show project status
-- How far is the product team with the backlog?
 - Refresh the .agents status dashboard
+- Give me the product team dashboard
+- Update status.md with the current ticket counts
+- Where does the project stand overall, and what's next?
+
+## May be answered directly (either outcome is fine)
+
+Short factual questions can be answered by reading `.agents/` files without the skill; that is cheaper and correct.
+
 - How many tickets passed QA?
 - Which phase is this project in?
+- How far is the product team with the backlog?
 
 ## Should not trigger
 
