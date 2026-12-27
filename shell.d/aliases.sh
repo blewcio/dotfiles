@@ -21,13 +21,9 @@ fi
 # Replace ls with eza (exa is unmaintained)
 if [ -x "$(command -v eza)" ]; then
   alias ls="eza --group-directories-first" # ls via eza, directories first
-fi
-
-# Add more ls commands with lsd (for symbols)
-if [ -x "$(command -v lsd)" ]; then
-  alias ls-size="lsd -1l -S -a" # List all files, largest first (lsd)
-  alias ls-mod="lsd -1l -t -a" # List all files, newest first (lsd)
-  alias ls-git="lsd -1l -Gg -a" # List all files with git status (lsd)
+  alias ls-size="eza -la --sort=size --reverse --icons=auto" # List all files, largest first (eza)
+  alias ls-mod="eza -la --sort=modified --reverse --icons=auto" # List all files, newest first (eza)
+  alias ls-git="eza -la --git --icons=auto" # List all files with git status (eza)
 fi
   
 # Reverse dust by default, like tree

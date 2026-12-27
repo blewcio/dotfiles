@@ -11,7 +11,7 @@ Personal dotfiles for macOS and Linux: shell configuration (zsh and bash from on
 | Task | Read |
 | --- | --- |
 | Shell startup, `shell.d/`, zsh/bash specifics | `doc/architecture.md` |
-| `deploy.sh`, `update.sh`, symlink map, Ansible | `doc/deployment.md` |
+| `deploy.sh`, `update.sh`, symlink map | `doc/deployment.md` |
 | Anything under `config/` (git, tmux, herdr, obsidian, …) | `doc/config-apps.md` |
 | `bin/` scripts, functions, aliases, `cmd-index` | `doc/scripts.md` |
 | `ai/` (agents, skills, `link-skills`, product team) | `doc/ai-integration.md` |

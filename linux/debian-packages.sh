@@ -66,7 +66,6 @@ FILESYSTEM_TOOLS=(
   bat                  # Improved cat with syntax highlighting
   glow                 # Markdown renderer with styling
   eza                  # Improved ls (exa replacement)
-  lsd                  # Another improved ls
   dust                 # File/directory space utilization
   tree                 # Directory tree viewer
   age                  # File encryption
@@ -176,7 +175,6 @@ APT_PACKAGES=(
   ripgrep
   bat
   eza
-  lsd
   dust
   tree
   age

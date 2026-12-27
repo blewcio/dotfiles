@@ -1,12 +1,12 @@
 # Submodules
 
-The repo has 7 submodules (`.gitmodules`). After cloning run `git submodule update --init --recursive`, or `./deploy.sh`, which initialises all of them.
+The repo has 6 submodules (`.gitmodules`). After cloning run `git submodule update --init --recursive`, or `./deploy.sh`, which initialises all of them.
 
 | Path | Content | Used by |
 | --- | --- | --- |
 | `private` | Private/sensitive shell config (`private/shell.d/*.sh`, sourced by `shellrc.sh`), private skills (`private/ai/skills/`, merged by `bin/link-skills`), personalisation, optional `tmux-sessions/` layouts | `shellrc.sh`, `link-skills`, `tmux-sessionizer` |
 | `vim-config` | Neovim/Vim config with Vundle | `~/.vimrc`, `~/.vim`, `~/.config/nvim` symlinks |
-| `config/{bat,btop,delta,lsd,yazi}/themes` | Upstream Catppuccin theme repos | Linked into each tool's config dir by `deploy.sh` |
+| `config/{bat,btop,delta,yazi}/themes` | Upstream Catppuccin theme repos | Linked into each tool's config dir by `deploy.sh` |
 
 ## Notes
 

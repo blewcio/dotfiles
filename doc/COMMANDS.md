@@ -33,9 +33,9 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `l.` | `ls -d .*` | List only dotfiles and dot-directories | shell.d/aliases.sh |
 | `la` | `ls --long --all --group` | Long listing incl. hidden files and group (like ls -lAh) | shell.d/aliases.sh |
 | `ls` | `eza --group-directories-first` | ls via eza, directories first | shell.d/aliases.sh |
-| `ls-git` | `lsd -1l -Gg -a` | List all files with git status (lsd) | shell.d/aliases.sh |
-| `ls-mod` | `lsd -1l -t -a` | List all files, newest first (lsd) | shell.d/aliases.sh |
-| `ls-size` | `lsd -1l -S -a` | List all files, largest first (lsd) | shell.d/aliases.sh |
+| `ls-git` | `eza -la --git --icons=auto` | List all files with git status (eza) | shell.d/aliases.sh |
+| `ls-mod` | `eza -la --sort=modified --reverse --icons=auto` | List all files, newest first (eza) | shell.d/aliases.sh |
+| `ls-size` | `eza -la --sort=size --reverse --icons=auto` | List all files, largest first (eza) | shell.d/aliases.sh |
 | `lt` | `tree` | Directory tree | shell.d/aliases.sh |
 | `mc` | `. $MC_WRAPPER` | Midnight Commander that keeps the cwd after exit | shell.d/aliases.sh |
 | `mkdir` | `mkdir -pv` | Create parent dirs as needed, verbose | shell.d/aliases.sh |
@@ -65,6 +65,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `gco` | `fzf_git_checkout` | Check out a local or remote git branch picked with fzf | shell.d/func.sh |
 | `glog` | `fzf_git_log` | Interactive git log browser with fzf | shell.d/func.sh |
 | `now` | `time_now` | Print the current time and date | shell.d/func.sh |
+| `qe` | `wtf` | Diagnose why the previous command failed using exit code, history and tmux/herdr output | shell.d/func.sh |
 | `gp` | `cd /volume1/photos` | Go to the photos volume | shell.d/synology.sh |
 | `gs` | `cd /volume1/storage` | Go to the storage volume | shell.d/synology.sh |
 | `tmux` | `$HOME/bin/tmux` | Use the newer tmux from ~/bin | shell.d/synology.sh |
@@ -158,12 +159,11 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `open_finder_directory` | cd to the folder of the front Finder window (alias: cdf) |
 | `q` | Ask Claude a concise question about macOS/Linux or the command line |
 | `qc` | Ask Claude for a concise terminal command suggestion (no explanations, no tool use) |
-| `qe` | Ask Claude why the previous command failed. Always has the exit code and |
 | `search` | Search DuckDuckGo and display results in the terminal |
 | `sr` | Search DuckDuckGo and pick a result to read in w3m (terminal browser) |
 | `time_now` | Print the current time and date |
 | `tree2` | tree with hidden files, colors and no .git/node_modules, paged with less |
-| `wtf` | Send recent terminal output to AI for error diagnosis |
+| `wtf` | Diagnose why the previous command failed using exit code, history and tmux/herdr output (alias: qe) |
 | `y` | yazi file manager that cd's to the last visited directory on quit |
 
 ### shell.d/keys.sh

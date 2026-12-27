@@ -26,7 +26,6 @@ ripgrep                 # Fast grep replacement
 # ===== Filesystem Tools =====
 bat                     # Cat with syntax highlighting (batcat → bat)
 eza                     # Modern ls replacement
-lsd                     # Another ls alternative
 dust                    # Disk usage analyzer
 tree                    # Directory tree viewer
 age                     # File encryption

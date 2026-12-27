@@ -47,8 +47,7 @@ brew "herdr"          # Agent multiplexer (config/herdr); formula ships zsh comp
 
 # Filesystem
 brew "bat"                 # Improved cat
-brew "eza"                 # Improved ls, exa is not maintained anymore
-brew "lsd"                 # Improved ls
+brew "eza"                 # Improved ls (with icons, git status and sorting)
 brew "dust"                # Fast file/directory space utilization
 brew "duf"                 # Disk space utilization
 brew "topgrade"            # Update all package managers and tools in one run (housekeeping alias)

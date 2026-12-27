@@ -7,7 +7,7 @@ Entry point for AI agents and humans. Read only the file that matches your task 
 | File | Read when you… |
 | --- | --- |
 | [architecture.md](architecture.md) | change `shellrc.sh`, `shell.d/*`, load order, or zsh/bash-specific behaviour |
-| [deployment.md](deployment.md) | touch `deploy.sh`, `update.sh`, symlinks, idempotency, or the Ansible alternative |
+| [deployment.md](deployment.md) | touch `deploy.sh`, `update.sh`, symlinks, or idempotency |
 | [config-apps.md](config-apps.md) | edit anything under `config/` (git, tmux, herdr, yazi, obsidian template, …) |
 | [scripts.md](scripts.md) | add or change a `bin/` script, a function or an alias; need the `cmd-index` workflow |
 | [ai-integration.md](ai-integration.md) | touch `ai/` (global CLAUDE.md, agents, skills, product team, `link-skills`) |
@@ -43,5 +43,4 @@ Shown in the shell by `keys`, `keys_tmux`, `keys_herdr` (defined in `shell.d/key
 - `README.md`: human quick start for a new machine.
 - `PRIVATE_SETUP.md`: creating the private submodule from scratch.
 - `ai/PRODUCT-TEAM.md`: full docs of the multi-agent workflow.
-- `ansible/README.md`: Ansible alternative to `deploy.sh`.
 - `config/obsidian/README.md`, `config/tmux/sessions/README.md`: area-specific notes.
