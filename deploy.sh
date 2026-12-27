@@ -43,8 +43,8 @@ else
   echo "vim-config submodule already initialized - skipping"
 fi
 
-# Initialize Catppuccin theme submodules (bat, btop, delta, lsd, yazi)
-for theme_submodule in config/bat/themes config/btop/themes config/delta/themes config/lsd/themes config/yazi/themes; do
+# Initialize Catppuccin theme submodules (bat, btop, delta, yazi)
+for theme_submodule in config/bat/themes config/btop/themes config/delta/themes config/yazi/themes; do
   if [ ! -d "$DOTFILES_DIR/$theme_submodule" ] || [ -z "$(ls -A "$DOTFILES_DIR/$theme_submodule" 2>/dev/null)" ]; then
     echo "Initializing $theme_submodule submodule..."
     git -C "$DOTFILES_DIR" submodule update --init "$theme_submodule"
@@ -136,20 +136,37 @@ else
   echo "pip3 not installed - skipping Python packages"
 fi
 
-# fasd (removed from Homebrew core — install directly as a single shell script)
+# fasd (removed from Homebrew core — install pinned upstream script verified by SHA256)
 FASD_BIN="$DOTFILES_DIR/bin/fasd"
+FASD_COMMIT="d41c4b0470abb8528132a7e1a6d5055403e6cbfe"
+FASD_SHA256="7ceb0974f93d52abc9867b4bf411e824c674028e1702c75d98c2f55b66dfb35c"
 if [ ! -x "$FASD_BIN" ]; then
-  echo "Installing fasd..."
-  if curl -fsSL https://raw.githubusercontent.com/clvv/fasd/master/fasd -o "$FASD_BIN"; then
-    chmod +x "$FASD_BIN"
-    echo "✓ fasd installed to $FASD_BIN"
+  echo "Installing fasd (pinned $FASD_COMMIT)..."
+  fasd_tmp="$(mktemp "${TMPDIR:-/tmp}/fasd.XXXXXX")"
+  if curl -fsSL "https://raw.githubusercontent.com/clvv/fasd/${FASD_COMMIT}/fasd" -o "$fasd_tmp"; then
+    if command -v shasum >/dev/null 2>&1; then
+      actual_sha="$(shasum -a 256 "$fasd_tmp" | awk '{print $1}')"
+    else
+      actual_sha="$(sha256sum "$fasd_tmp" | awk '{print $1}')"
+    fi
+    if [ "$actual_sha" = "$FASD_SHA256" ]; then
+      mv "$fasd_tmp" "$FASD_BIN"
+      chmod +x "$FASD_BIN"
+      echo "✓ fasd verified and installed to $FASD_BIN"
+    else
+      rm -f "$fasd_tmp"
+      echo "⚠ fasd SHA256 mismatch (got $actual_sha) - skipping"
+    fi
+    unset actual_sha
   else
+    rm -f "$fasd_tmp"
     echo "⚠ Failed to download fasd - skipping"
   fi
+  unset fasd_tmp
 else
   echo "fasd already installed - skipping"
 fi
-unset FASD_BIN
+unset FASD_BIN FASD_COMMIT FASD_SHA256
 
 # Tmux plugin manager (TPM)
 if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
@@ -237,15 +254,17 @@ fi
 # General: Symlink Configuration Files
 # ============================================
 
-# TODO: Switch linking to stow (link farm management)
 echo "Creating symlinks for configuration files..."
 ln -sf $DOTFILES_DIR/config/tmux/tmux.conf ~/.tmux.conf
 ln -sf $DOTFILES_DIR/config/ripgrep/ignore ~/.ignore
 ln -sf $DOTFILES_DIR/config/visidata/visidatarc ~/.visidatarc
 ln -sf $DOTFILES_DIR/config/git/gitconfig ~/.gitconfig
-
 ln -sf $DOTFILES_DIR/config/git/gitignore_global ~/.gitignore_global
-git config --global core.excludesfile '~/.gitignore_global'
+
+# Use Apple Keychain for HTTPS git credentials on macOS (overrides cache default in gitconfig)
+if [ "$(uname)" = "Darwin" ]; then
+  git config --file "$HOME/.gitconfig.local" credential.helper osxkeychain
+fi
 
 mkdir -p ~/.config/fd
 ln -sf $DOTFILES_DIR/config/fd/ignore ~/.config/fd/ignore
@@ -266,10 +285,6 @@ ln -sf $DOTFILES_DIR/config/fastfetch/config.jsonc ~/.config/fastfetch/config.js
 mkdir -p ~/.config/yazi
 ln -sf $DOTFILES_DIR/config/yazi/yazi.toml ~/.config/yazi/yazi.toml
 ln -sf $DOTFILES_DIR/config/yazi/themes/themes/$CATPPUCCIN_VARIANT/catppuccin-$CATPPUCCIN_VARIANT-blue.toml ~/.config/yazi/theme.toml
-
-mkdir -p ~/.config/lsd
-ln -sf $DOTFILES_DIR/config/lsd/themes/themes/catppuccin-$CATPPUCCIN_VARIANT/colors.yaml ~/.config/lsd/colors.yaml
-ln -sf $DOTFILES_DIR/config/lsd/config.yaml ~/.config/lsd/config.yaml
 
 mkdir -p ~/.config/mc
 ln -sf $DOTFILES_DIR/config/mc/mc.keymap ~/.config/mc/mc.keymap
@@ -329,8 +344,13 @@ mkdir -p ~/.claude
 ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.claude/CLAUDE.md
 ln -sfn $DOTFILES_DIR/ai/agents ~/.claude/agents
 
-mkdir -p ~/.config/claude
-ln -sf $DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json ~/.config/claude/claude_desktop_config.json
+if [ "$(uname)" = "Darwin" ]; then
+  mkdir -p "$HOME/Library/Application Support/Claude"
+  ln -sf "$DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json" "$HOME/Library/Application Support/Claude/claude_desktop_config.json"
+else
+  mkdir -p ~/.config/claude
+  ln -sf $DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json ~/.config/claude/claude_desktop_config.json
+fi
 
 mkdir -p ~/.config/opencode
 ln -sf $DOTFILES_DIR/config/opencode/opencode.json ~/.config/opencode/opencode.json
@@ -345,8 +365,9 @@ bash $DOTFILES_DIR/bin/link-skills
 # Copilot ignores Claude model aliases in agent frontmatter; map them in its settings
 python3 $DOTFILES_DIR/bin/copilot-agent-models || echo "copilot-agent-models failed (non-fatal)"
 
-# Repo-local git hooks (pre-commit runs bin/ai-lint on changes under ai/)
-git -C "$DOTFILES_DIR" config core.hooksPath .githooks
+# Global git hooks live in config/git/hooks (via gitconfig core.hooksPath) and
+# chain into repo-local .githooks/* automatically; clear any legacy local override.
+git -C "$DOTFILES_DIR" config --local --unset core.hooksPath 2>/dev/null || true
 
 echo "Symlinks created successfully"
 

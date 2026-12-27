@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Global pre-commit hook (enabled via gitconfig core.hooksPath).
+# 1. Blocks high-confidence secret leaks in staged additions.
+# 2. Chains into repo-local .githooks/pre-commit when present (e.g. dotfiles ai-lint).
+# Bypass intentionally with `git commit --no-verify`.
+set -euo pipefail
+
+added="$(git diff --cached -U0 --diff-filter=ACMR | grep -E '^\+[^+]' || true)"
+if [ -n "$added" ]; then
+  secret_re='(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16})'
+  if printf '%s\n' "$added" | grep -qE "$secret_re"; then
+    echo "pre-commit: blocked probable secret/key in staged changes (use --no-verify if false positive)." >&2
+    exit 1
+  fi
+fi
+
+toplevel="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -n "$toplevel" ] && [ -x "$toplevel/.githooks/pre-commit" ]; then
+  "$toplevel/.githooks/pre-commit" "$@"
+fi

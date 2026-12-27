@@ -1,9 +1,8 @@
 {
   "mcpServers": {
-    "failover": {
-      "transport": "sse",
-      "url": "http://192.168.50.1:8010/mcp",
-      "timeout": 30000
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
     }
   }
 }

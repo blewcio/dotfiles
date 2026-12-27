@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Global commit-msg hook (enabled via gitconfig core.hooksPath).
+# Deterministically strips AI Co-Authored-By / attribution trailers from commit messages,
+# then chains into repo-local .githooks/commit-msg when present.
+set -euo pipefail
+
+msg_file="$1"
+tmp_file="${msg_file}.tmp.$$"
+
+awk '
+  tolower($0) ~ /^co-authored-by:[[:space:]]*(claude|copilot|anthropic|github copilot|cursor|openai|codex)/ { next }
+  tolower($0) ~ /^co-authored-by:/ { next }
+  $0 ~ /🤖 Generated with \[?Claude/ { next }
+  { lines[++n] = $0 }
+  END {
+    while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--
+    for (i = 1; i <= n; i++) print lines[i]
+  }
+' "$msg_file" > "$tmp_file"
+mv "$tmp_file" "$msg_file"
+
+toplevel="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [ -n "$toplevel" ] && [ -x "$toplevel/.githooks/commit-msg" ]; then
+  "$toplevel/.githooks/commit-msg" "$@"
+fi

@@ -4,22 +4,22 @@ One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployme
 
 | Dir | Tool / purpose | Notes |
 | --- | --- | --- |
-| `git/` | `gitconfig`, `gitignore_global` | `git-delta` pager (side-by-side, `navigate`, Catppuccin feature via an `include` of `~/.config/delta/themes/catppuccin.gitconfig`), `merge.conflictstyle = diff3`, `credential.helper = store`. User name/email are set here; update on a new identity |
+| `git/` | `gitconfig`, `gitignore_global`, `hooks/` | `git-delta` pager (side-by-side, `navigate`, Catppuccin feature via an `include` of `~/.config/delta/themes/catppuccin.gitconfig`), `merge.conflictstyle = diff3`, safe `credential.helper = cache --timeout=28800` default (macOS uses `osxkeychain` via `~/.gitconfig.local`), optional `[include]` for `~/dotfiles/private/git/gitconfig` and `~/.gitconfig.local`, global `core.hooksPath = ~/dotfiles/config/git/hooks` (`pre-commit` secret blocker + `commit-msg` AI-trailer stripper, both chaining into repo-local `.githooks/`) |
 | `tmux/` | `tmux.conf`, `sessions/` | See below |
 | `herdr/` | `config.toml` | herdr terminal multiplexer for agents; keys in [keys_herdr.md](keys_herdr.md); session helpers `hp`/`hw`/`hs` in `shell.d/func.sh` |
 | `zsh/` | `zsh_plugins.txt`, `catppuccin-fzf.zsh` | Antidote plugin list; fzf theme sourced directly by `shellrc.sh` |
 | `p10k/` | `p10k-catppuccin.zsh` | Powerlevel10k prompt |
-| `bat/`, `btop/`, `delta/`, `lsd/`, `yazi/` | CLI tools | Each has a `themes/` submodule (Catppuccin) linked by `deploy.sh`; variant is `CATPPUCCIN_VARIANT` (mocha) |
+| `bat/`, `btop/`, `delta/`, `yazi/` | CLI tools | Each has a `themes/` submodule (Catppuccin) linked by `deploy.sh`; variant is `CATPPUCCIN_VARIANT` (mocha) |
 | `fd/`, `ripgrep/` | ignore lists | `ripgrep/ignore` becomes `~/.ignore` |
-| `fastfetch/` | `config.jsonc` | System info shown at shell start |
+| `fastfetch/` | `config.jsonc` | System info shown at shell start (outside `tmux` and `herdr`) |
 | `lazygit/` | `config.yml` | macOS path is `~/Library/Application Support/lazygit/` |
 | `mc/` | `mc.keymap` | Midnight Commander keys |
 | `pet/` | `snippet.toml` | CLI snippet manager |
 | `topgrade/` | `topgrade.toml` → `~/.config/topgrade.toml` | Updates OS, brew casks, mas, npm, uv, Claude Code etc. in one run. Disables steps `update.sh` already covers (shell, tmux, vim, pip3, git_repos) and runs `update.sh --no-packages` as a custom command. `brew_formula` is disabled because topgrade only detects brew in `/opt/homebrew` or `/usr/local`; a pre-command upgrades formulae instead. `uv` is disabled because `uv self update` fails for a brew-installed uv; a custom command runs `uv tool upgrade --all`. Used by the `housekeeping` alias |
 | `visidata/` | `visidatarc` | Needs `xlrd`/`openpyxl` for Excel |
 | `iterm/` | iTerm2 profile and Catppuccin colours | `catppuccin-mocha.itermcolors` is downloaded by `deploy.sh`; import it manually in iTerm2 |
-| `claude_desktop/` | `claude_desktop_config.json` | Claude Desktop MCP config → `~/.config/claude/` |
-| `opencode/` | `opencode.json` | OpenCode config |
+| `claude_desktop/` | `claude_desktop_config.json` | Public Claude Desktop MCP config (Context7) → `~/Library/Application Support/Claude/` (macOS) or `~/.config/Claude/` (Linux) |
+| `opencode/` | `opencode.json` | OpenCode config (GitHub Copilot model + Context7 MCP; keep private LAN endpoints out of public config) |
 | `obsidian/` | `plugins.txt`, `vault-template/` | Standard vault template; see below |
 
 ## tmux (`config/tmux/tmux.conf`)

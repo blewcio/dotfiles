@@ -1,9 +1,13 @@
+.DS_Store
+**/.DS_Store
+__pycache__/
 .antigenrc*
 antigen.zsh
 shell.d/private.sh
 *@eaDir*
 .claude/
 exported-defaults
+mac/exported-defaults/
 mac/defaults-backup-*
 .stow*
 .crush/
