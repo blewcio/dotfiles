@@ -1,4 +1,7 @@
-# No third-party taps: everything comes from homebrew-core/cask so Homebrew's tap trust never blocks bundle.
+# Prefer homebrew-core/cask to minimize tap-trust prompts; only anomalyco/tap is kept because
+# homebrew-core's opencode builds bun from source on non-default ~/.homebrew prefixes.
+# Trust once per machine: brew trust --formula anomalyco/tap/opencode
+tap "anomalyco/tap"
 # Upgrade casks with: brew upgrade --cask --greedy
 # set arguments for all 'brew install --cask' commands
 cask_args appdir: "~/Applications" # , require_sha: true # Require_sha is causing google, amazon, miro to fail
@@ -40,7 +43,7 @@ brew "gawk"                # Needed by some installers
 # AI tools
 cask "claude-code"    # Claude code
 cask "copilot-cli"    # GitHub Copilot CLI
-brew "opencode"        # OpenCode coding agent
+brew "anomalyco/tap/opencode" # OpenCode coding agent (pre-built binary; core builds bun from source on ~/.homebrew)
 brew "ollama"         # Run LLMs locally
 brew "herdr"          # Agent multiplexer (config/herdr); formula ships zsh completion
 # cask "lm-studio"    # GUI for running local LLMs
