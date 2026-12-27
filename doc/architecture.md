@@ -8,11 +8,11 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
    - Returns early for non-interactive shells.
    - Defines `is-macos`-style helpers and an internal conditional helper used by `zsh_plugins.txt`.
    - Adds `~/bin`, `~/sbin` and `~/dotfiles/bin` to `PATH` (only if absent).
-   - Sets up local Homebrew on macOS (`~/.homebrew`, see [platforms.md](platforms.md)).
-   - `_source_shell_dir <dir> [skip…]` sources every `*.sh` in `shell.d/` and in `private/shell.d/`. In zsh, `aliases.sh` and `func.sh` are skipped here and loaded **after** the plugins, because Oh-My-Zsh redefines some aliases (`ls`, `l`, `la`, `gco`, `glog`).
+   - Sets up Homebrew on macOS (`$HOME/.homebrew` primary, falling back to `/opt/homebrew` or `/usr/local`; see [platforms.md](platforms.md)).
+   - `_source_shell_dir <dir> [skip…]` sources every `*.sh` in `shell.d/` and in `private/shell.d/`. In zsh (detected via `$ZSH_VERSION`, not login `$SHELL`), `aliases.sh` and `func.sh` are skipped here and loaded **after** the plugins, because Oh-My-Zsh redefines some aliases (`ls`, `l`, `la`, `gco`, `glog`).
    - Tracks `SSH_DEPTH` and auto-attaches to tmux on the first SSH hop (known limitation: env vars are not forwarded over real SSH hops, see the TODO in the file).
-   - Shows `fastfetch` once per shell (guarded by `SHELLRC_LOADED`).
-   - zsh section, bash section (below), then shared tool init: `zoxide`, `fasd`+`fzf` wrappers, `thefuck`. Each init is guarded by an `*_INITIALIZED` variable so re-sourcing (`reload`) is safe.
+   - Shows `fastfetch` once per shell outside `tmux` and `herdr` (guarded by `SHELLRC_LOADED`, `TMUX`, and `HERDR_ENV`).
+   - zsh section (`$ZSH_VERSION`), bash section (`$BASH_VERSION`), then shared tool init: `zoxide`, `fasd`+`fzf` wrappers, `thefuck`. Each init is guarded by an `*_INITIALIZED` variable so re-sourcing (`reload`) is safe.
 2. **Modular configs: `shell.d/`**, shell-agnostic modules (table below).
 3. **Application configs: `config/<app>/`** (see [config-apps.md](config-apps.md)).
 
@@ -20,9 +20,9 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
 
 | File | Purpose |
 | --- | --- |
-| `aliases.sh` | Aliases and tool replacements (`bat`, `eza`, `lsd`, `dust`, `duf`, `rg`, `fd`, …) |
+| `aliases.sh` | Aliases and tool replacements (`bat`, `eza`, `dust`, `duf`, `rg`, `fd`, …) |
 | `exports.sh` | Environment variables (`CDPATH`, `LANG`, editor, …); config-style file |
-| `func.sh` | General functions: `csv_cat`, `copy_to_trash`, `mkcd`, `net_status`, AI helpers (`ask`, `q`, `qc`, `qe`, `wtf`), `search`/`sr`, herdr helpers `hp`/`hw`/`hs` |
+| `func.sh` | General functions: `csv_cat`, `copy_to_trash`, `mkcd`, `net_status`, AI helpers (`ask`, `q`, `qc`, `wtf` with `qe` alias for `herdr`/`tmux` pane + exit-code error diagnosis), `search`/`sr`, herdr helpers `hp`/`hw`/`hs` |
 | `func_docs.sh` | Command discovery: `cmds`, `aliases`, `funcs`, `fhelp`, driven by `bin/cmd-index` |
 | `func_pictures.sh` | Image helpers (`lspics`, …) using `exiftool` |
 | `func_video.sh` | Video transcoding helpers (internal `_vid_transcode` and wrappers) |

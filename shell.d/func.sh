@@ -417,74 +417,50 @@ qc() {
     --system-prompt "You are a terminal command assistant. Reply with ONLY the shell command(s) needed - no explanation, no markdown fences, no commentary. If there are multiple good options, list up to 3, one per line, most idiomatic first."
 }
 
-# Ask Claude why the previous command failed. Always has the exit code and
-# command text (from shell history, or pass it explicitly if that comes up
-# empty); adds recent pane output too if run inside tmux. Outside tmux
-# there's no way to recover the previous command's actual output, so the
-# diagnosis is based on exit code + command only.
-# Usage: run a failing command, then call: qe
-#        or: qe <the failing command>   (if history capture doesn't work)
-qe() {
+# Diagnose why the previous command failed using exit code, history and tmux/herdr output (alias: qe)
+wtf() {
   local exit_code=$?
-  if ! command -v claude &>/dev/null; then
-    echo "Claude Code not found. Install it first." >&2
+  if ! command -v claude &>/dev/null && ! command -v opencode &>/dev/null; then
+    echo "No AI backend found. Install Claude Code or opencode." >&2
     return 1
   fi
   local last_cmd="$*"
   if [ -z "$last_cmd" ]; then
     last_cmd=$(fc -ln -1 2>/dev/null | sed 's/^[[:space:]]*//')
   fi
-  if [ "$exit_code" -eq 0 ]; then
-    echo "Last command exited 0 (success) - nothing to diagnose." >&2
+  local pane_output=""
+  if [ "${HERDR_ENV:-}" = "1" ] && [ -n "${HERDR_PANE_ID:-}" ] && command -v herdr &>/dev/null; then
+    pane_output=$(herdr pane read "$HERDR_PANE_ID" --source recent-unwrapped --lines 120 2>/dev/null || true)
+  elif [ -n "$TMUX" ]; then
+    pane_output=$(tmux capture-pane -p -S -120 2>/dev/null || true)
+  fi
+  if [ "$exit_code" -eq 0 ] && [ -z "$*" ] && [ -z "$pane_output" ]; then
+    echo "Last command exited 0 (success) and outside tmux/herdr — pass the command or pipe output to ask." >&2
     return 0
   fi
-  local prompt="The command \`${last_cmd}\` exited with status ${exit_code}."
-  if [ -n "$TMUX" ]; then
+  local prompt="Command \`${last_cmd}\` (exit status ${exit_code})."
+  if [ -n "$pane_output" ]; then
     prompt="${prompt}
 
-Recent terminal output for context:
-$(tmux capture-pane -p -S -100)"
+Recent terminal output:
+${pane_output}"
   fi
   prompt="${prompt}
 
-Explain concisely why it likely failed and how to fix it."
-  if command -v glow &>/dev/null; then
-    claude -p "$prompt" \
-      --tools "" \
-      --model haiku \
-      --system-prompt "You are a concise macOS/Linux command-line assistant. Diagnose command failures briefly: state the likely cause and the fix. No fluff, no markdown headers." \
-      | glow -
+Diagnose concisely why it failed and give the exact fix."
+  if command -v claude &>/dev/null; then
+    if command -v glow &>/dev/null; then
+      claude -p "$prompt" --tools "" --model haiku \
+        --system-prompt "You are a concise macOS/Linux CLI assistant. State the likely cause and the exact fix. No fluff, no markdown headers." | glow -
+    else
+      claude -p "$prompt" --tools "" --model haiku \
+        --system-prompt "You are a concise macOS/Linux CLI assistant. State the likely cause and the exact fix. No fluff, no markdown headers."
+    fi
   else
-    claude -p "$prompt" \
-      --tools "" \
-      --model haiku \
-      --system-prompt "You are a concise macOS/Linux command-line assistant. Diagnose command failures briefly: state the likely cause and the fix. No fluff, no markdown headers."
+    _ai_run "$prompt" | glow -
   fi
 }
-
-# Send recent terminal output to AI for error diagnosis
-# In tmux: captures the last ~100 lines of the current pane retroactively
-# Outside tmux: prints instructions (no retroactive capture available)
-# Usage: run a failing command, then call: wtf
-wtf() {
-  if ! command -v opencode &>/dev/null && ! command -v claude &>/dev/null; then
-    echo "No AI backend found. Install opencode or Claude Code." >&2
-    return 1
-  fi
-  if [ -n "$TMUX" ]; then
-    local context
-    context=$(tmux capture-pane -p -S -200)
-    _ai_run "I was working in my terminal and encountered an error. Please look at the terminal output below, identify what went wrong, and suggest a fix.
-
-Terminal output:
-${context}" | glow -
-  else
-    echo "Not running in tmux — retroactive terminal capture is unavailable." >&2
-    echo "Tip: start a tmux session for seamless capture, or pipe output directly:" >&2
-    echo "     some_command 2>&1 | ask 'what went wrong?'" >&2
-    return 1
-  fi
-}
+alias qe=wtf
 
 
 ## Herdr sessions

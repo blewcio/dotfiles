@@ -147,18 +147,8 @@ fi
 # ============================================
 # Vim Configuration
 # ============================================
-
-if [ -d "$HOME/vim-config/.git" ]; then
-  echo "Updating vim-config repository..."
-  if git -C "$HOME/vim-config" pull --quiet 2>/dev/null; then
-    echo "  ✓ vim-config updated"
-    UPDATES_PERFORMED=1
-  else
-    echo "  ✗ Failed to update vim-config"
-  fi
-else
-  echo "vim-config not installed or not a git repository - skipping"
-fi
+# Note: vim-config itself is a git submodule at $DOTFILES_DIR/vim-config
+# and is already updated in the Git Submodules section above.
 
 # Update Vundle
 if [ -d "$HOME/.vim/bundle/Vundle.vim/.git" ]; then

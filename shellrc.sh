@@ -20,15 +20,20 @@ _add_to_path "$HOME/sbin"
 _add_to_path "$HOME/.cargo/bin"
 _add_to_path "$HOME/dotfiles/bin"
 
-# Local homebrew configuration
+# Local homebrew configuration (~/.homebrew primary; system fallback on other Macs)
 if is-macos; then
-  BREWDIR="$HOME/.homebrew"
-  if [ -x "$BREWDIR/bin/brew" ]; then
-    # Set HOMEBREW_PREFIX, HOMEBREW_CELLAR, PATH, MANPATH, INFOPATH
-    eval "$("$BREWDIR/bin/brew" shellenv)"
-    # Keep Casks in your user Applications folder
-    export HOMEBREW_CASK_OPTS="--appdir=~/Applications"
-  fi
+  for brew_candidate in "$HOME/.homebrew/bin/brew" /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$brew_candidate" ]; then
+      # Set HOMEBREW_PREFIX, HOMEBREW_CELLAR, PATH, MANPATH, INFOPATH
+      eval "$("$brew_candidate" shellenv)"
+      # Keep Casks in your user Applications folder when using ~/.homebrew
+      if [ "$brew_candidate" = "$HOME/.homebrew/bin/brew" ]; then
+        export HOMEBREW_CASK_OPTS="--appdir=~/Applications"
+      fi
+      break
+    fi
+  done
+  unset brew_candidate
 fi
 
 # Source all *.sh files from a directory (used for shell.d and the private submodule)
@@ -48,7 +53,7 @@ _source_shell_dir() {
 
 # In zsh, aliases.sh and func.sh are loaded after the plugins instead (see the zsh
 # section below), because Oh-My-Zsh redefines some of our aliases (ls, l, la, gco, glog)
-if [[ "$SHELL" == *"zsh" ]]; then
+if [ -n "${ZSH_VERSION:-}" ]; then
   _source_shell_dir "$HOME/dotfiles/shell.d" aliases.sh func.sh
 else
   _source_shell_dir "$HOME/dotfiles/shell.d"
@@ -71,13 +76,13 @@ if [ -n "$SSH_TTY" ] && [ -z "$TMUX" ] && [ -z "$TMUX_PANE" ] && [ "$SSH_DEPTH" 
   fi
 fi
 
-# Display cool system info (only on initial shell startup, not on re-source)
-if [ -x "$(command -v fastfetch)" ] && [ -z "$SHELLRC_LOADED" ]; then
+# Display cool system info (only on initial top-level shell startup, not in tmux/herdr panes or re-source)
+if [ -x "$(command -v fastfetch)" ] && [ -z "$SHELLRC_LOADED" ] && [ -z "$TMUX" ] && [ "${HERDR_ENV:-}" != "1" ]; then
   fastfetch
 fi
 
 # ZSH specific config
-if [[ "$SHELL" == *"zsh" ]]; then
+if [ -n "${ZSH_VERSION:-}" ]; then
 
   # Must be set before P10k instant prompt is sourced to suppress console output warnings
   typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
@@ -289,7 +294,7 @@ if [[ "$SHELL" == *"zsh" ]]; then
 fi
 
 # Bash specific config
-if [[ "$SHELL" == *"bash" ]] || [[ "$SHELL" == *"/sh" ]]; then
+if [ -n "${BASH_VERSION:-}" ]; then
 
   # Initialize ble.sh (Bash Line Editor) for autosuggestions and syntax highlighting
   # Must be loaded early to properly intercept shell input
@@ -374,10 +379,10 @@ fi
 # Initialize zoxide (only once, shared between zsh and bash)
 unalias z 2>/dev/null || true  # Remove z alias if it exists
 if [[ -x "$(command -v zoxide)" ]] && [ -z "$ZOXIDE_INITIALIZED" ]; then
-  if [[ "$SHELL" == *"zsh" ]]; then
+  if [ -n "${ZSH_VERSION:-}" ]; then
     eval "$(zoxide init zsh)"
     export ZOXIDE_INITIALIZED=1
-  elif [[ "$SHELL" == *"bash" ]] || [[ "$SHELL" == *"/sh" ]]; then
+  elif [ -n "${BASH_VERSION:-}" ]; then
     eval "$(zoxide init bash)"
     export ZOXIDE_INITIALIZED=1
   fi

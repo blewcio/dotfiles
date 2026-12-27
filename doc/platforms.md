@@ -17,10 +17,10 @@ Adding a package: add to `Brewfile`, then `brew bundle --file=mac/Brewfile`.
 
 - **`linux-install.sh`** (called by `deploy.sh`): if key packages (tmux, bat, fzf, ripgrep) are missing, offers a quick install or the full `debian-packages.sh`; optional extras such as tldr.
 - **`debian-packages.sh [--minimal|--full]`** with **`Debianfile`**: the Brewfile equivalent. Keep both in step when adding a tool.
-- Packages for the Ansible path live in `ansible/vars.yml` (`linux_packages`).
 
 ## Cross-platform rules
 
 - Branch on `uname`/`is-macos`; guard every tool with `command -v`.
-- Differences already handled: lazygit config location, `ble.sh` only on Linux+bash, iTerm2 bits only on macOS, Synology-only code in `shell.d/synology.sh`.
+- On macOS, `shellrc.sh` prefers `$HOME/.homebrew/bin/brew` (Bob's local non-sudo Homebrew prefix) and falls back to `/opt/homebrew/bin/brew` or `/usr/local/bin/brew` on other Macs.
+- Differences already handled: lazygit and Claude Desktop config locations, `ble.sh` only on Linux+bash, iTerm2 bits only on macOS, Synology-only code in `shell.d/synology.sh`.
 - Never assume the code runs on this machine (remote servers, NAS).
