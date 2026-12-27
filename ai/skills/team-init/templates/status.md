@@ -6,20 +6,18 @@
 
 ## Current Phase
 
-🔄 **CONCEPT** - Product design and requirements gathering
+🔄 **SPEC** - Product discovery, UX flows and technical architecture
 
 ---
 
 ## Phase Progress
 
-| Phase         | Status         | Document        |
-|---------------|----------------|-----------------|
-| Concept       | 🔄 In Progress | concept.md      |
-| Design        | ⏳ Pending     | design.md       |
-| Architecture  | ⏳ Pending     | architecture.md |
-| Planning      | ⏳ Pending     | backlog.md      |
-| Development   | ⏳ Pending     | tickets/*.md    |
-| Delivery      | ⏳ Pending     | -               |
+| Phase       | Status         | Document      |
+|-------------|----------------|---------------|
+| Spec        | 🔄 In Progress | spec.md       |
+| Planning    | ⏳ Pending     | backlog.md    |
+| Development | ⏳ Pending     | tickets/*.md  |
+| Delivery    | ⏳ Pending     | -             |
 
 ---
 
@@ -37,12 +35,12 @@
 
 ## Next Actions
 
-1. Start product discovery:
-   - "I want to discuss my project idea with the product designer"
-2. Once concept is approved:
-   - Move to the design phase (or architecture for projects without a UI)
+1. Start discovery & architecture:
+   - "Discuss my project idea with spec-architect"
+2. Once `spec.md` is approved:
+   - "Spec approved, move to planning phase"
 3. Track progress:
-   - Use "Show project status" to see updates
+   - "Show project status"
 
 ---
 
@@ -58,4 +56,4 @@
 
 | Date   | From Phase | To Phase | Approved By | Notes               |
 |--------|------------|----------|-------------|---------------------|
-| [Date] | -          | CONCEPT  | team-init   | Project initialized |
+| [Date] | -          | SPEC     | team-init   | Project initialized |

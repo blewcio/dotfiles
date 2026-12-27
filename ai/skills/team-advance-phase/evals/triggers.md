@@ -4,11 +4,11 @@ Check that the skill is chosen for the first list and not for the second. Run ea
 
 ## Should trigger
 
-- The concept looks good, move to architecture phase
-- Architecture approved, create tickets
-- Move to the design phase
+- The spec looks good, move to planning phase
+- Spec approved, create tickets
 - Approve the backlog and start development
-- We're finished with concept, advance the phase
+- All tickets passed QA, move to delivery
+- We're finished with the spec, advance the phase
 
 ## Should not trigger
 
@@ -17,5 +17,5 @@ Check that the skill is chosen for the first list and not for the second. Run ea
 | Show project status | team-status |
 | Release v1.0 | project-release |
 | Assign TICKET-004 to the developer | development step, no phase change |
-| Edit the concept | product-designer |
+| Revise the spec | spec-architect |
 | Merge the feature branch | git |

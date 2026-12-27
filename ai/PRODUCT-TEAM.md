@@ -1,23 +1,21 @@
-# Autonomous Multi-Agent Product Team
+# Worktree-Native Multi-Agent Product Team
 
-Six agents and four skills that take a product from idea to delivery, with Bob approving every phase. All project state lives in Markdown under `.agents/` in the project repo.
+Three focused Product Team agents, one standalone `critic`, and four `team-*` skills take a product from rough idea to verified delivery with **two** human approval gates instead of four, **1-ticket = 1-git-worktree** parallel isolation, and **cross-family adversarial verification**.
 
-This file is the workflow overview. Details live in one place each:
+Details live in one place each:
 
-- **Agent behaviour:** `ai/agents/product-team/<agent>.md`
+- **Agent behaviour:** `ai/agents/product-team/<agent>.md` (+ general `ai/agents/critic.md`)
 - **Document structures:** `ai/skills/team-init/templates/`, copied into each project's `.agents/templates/`
 - **Phase exit criteria:** `ai/skills/team-advance-phase/`
 
-## Team
+## Agents & Skills
 
-| Agent | Model | Produces |
-|---|---|---|
-| product-designer | opus | `concept.md`: vision, user stories, success criteria, constraints |
-| ux-ui-designer | opus | `design.md` (+ `wireframes/`): user flows, wireframes, design system, accessibility |
-| software-architect | opus | `architecture.md`, `decisions/NNN-title.md` (ADRs) |
-| product-manager | sonnet | `backlog.md`, `tickets/TICKET-NNN.md` (2–8 h tickets with acceptance criteria) |
-| software-developer | sonnet | code and tests for one ticket (picks it with the preloaded `team-next-ticket`); sets it to Dev Complete |
-| qa-engineer | sonnet | QA Pass / QA Fail with a QA report (`templates/qa-report.md`) in the ticket; never edits code |
+| Agent | Claude Model | Copilot Model | Role & Output |
+|---|---|---|---|
+| `spec-architect` | `opus` | `claude-opus-5.6` | **Spec phase:** discovery + UX flows + stack/data model → `.agents/spec.md` + ADRs.<br>**Planning phase:** vertical-slice 2–8h tickets → `.agents/backlog.md`, `.agents/tickets/TICKET-NNN.md` |
+| `software-developer` | `sonnet` | `claude-sonnet-5.6` | Claims a Ready ticket (`team-next-ticket`), builds & tests inside isolated git worktree `~/projects/worktrees/<repo>-TICKET-NNN` (`ticket/TICKET-NNN-<slug>`), sets `🔵 Dev Complete` |
+| `qa-verifier` | `sonnet` | `gpt-5.3-codex` | Cross-model adversarial verifier: runs tests + edge probes in the worktree, audits diff against `spec.md` & security rules, checks clean rebase onto `main`, writes QA report (`✅ QA Pass` / `❌ QA Fail`) |
+| `critic` *(standalone)* | `opus` | `gpt-5.3-codex` | Everyday read-only adversarial diff/spec/security reviewer usable in **any** repository (with or without `.agents/`) |
 
 | Skill | Use |
 |---|---|
@@ -29,22 +27,19 @@ This file is the workflow overview. Details live in one place each:
 ## Workflow
 
 ```
-CONCEPT       Bob + product-designer      → concept.md                 [Bob approves]
-DESIGN        ux-ui-designer              → design.md, wireframes/     [Bob approves]   (skip without UI)
-ARCHITECTURE  software-architect          → architecture.md, ADRs      [Bob approves]
-PLANNING      product-manager             → backlog.md, tickets/       [Bob approves]
-DEVELOPMENT   developer ⇄ qa-engineer per ticket, until all tickets pass QA
-DELIVERY      Bob reviews the result and ships
+SPEC          Bob + spec-architect          → spec.md, decisions/        [Bob approves]
+PLANNING      spec-architect                → backlog.md, tickets/       [Bob approves]
+DEVELOPMENT   software-developer (worktree) ⇄ qa-verifier (cross-model)  [per ticket, parallelizable]
+DELIVERY      Rebase + merge QA-Pass branches locally onto main & ship
 ```
 
 | Phase | Say | Result |
 |---|---|---|
 | Setup | "Initialize agent project workflow" | `team-init` creates `.agents/` |
-| Concept | "I want to discuss my project idea with the product designer" | the designer returns discovery questions, the main session asks you and calls it again; then `concept.md` |
-| Design | "Concept approved, move to design phase" | `design.md` |
-| Architecture | "Move to architecture phase" | `architecture.md` + ADRs |
-| Planning | "Architecture approved, create tickets" | backlog and tickets |
-| Development | "Get next ticket", "Assign TICKET-001 to software developer", "Run QA on TICKET-001" | code, tests, QA verdicts |
+| Spec | "Discuss my project idea with spec-architect" | ≤5 discovery questions if needed, then `.agents/spec.md` + ADRs |
+| Planning | "Spec approved, move to planning phase" | vertical-slice tickets with `Expected Files/Dirs` + dependency DAG |
+| Development | "Get next ticket", "Assign TICKET-001 to software developer", "Run QA on TICKET-001" | isolated worktree branch, tests, cross-model QA verdict |
+| Merge | Rebase & merge `✅ QA Pass` branch onto `main` locally, remove worktree | clean linear `main` history |
 | Any time | "Show project status" | dashboard |
 
 ## Project state (`.agents/`)
@@ -53,39 +48,23 @@ DELIVERY      Bob reviews the result and ships
 .agents/
 ├── status.md          # dashboard (team-status)
 ├── templates/         # document structures (team-init)
-├── concept.md         # product-designer
-├── design.md          # ux-ui-designer (+ wireframes/)
-├── architecture.md    # software-architect
-├── decisions/         # ADRs, software-architect
-├── backlog.md         # product-manager
-└── tickets/           # TICKET-NNN.md, product-manager; status updated by developer and QA
+├── spec.md            # unified product + UX + architecture spec (spec-architect)
+├── decisions/         # NNN-title.md ADRs for hard-to-reverse choices (spec-architect)
+├── backlog.md         # sprint milestones + dependency DAG (spec-architect)
+└── tickets/           # TICKET-NNN.md; status updated by developer and qa-verifier
 ```
 
 ## Ticket workflow
 
 ```
-🟢 Ready → 🟡 In Progress → 🔵 Dev Complete → ✅ QA Pass
+🟢 Ready → 🟡 In Progress → 🔵 Dev Complete → ✅ QA Pass (ready to rebase+merge onto main)
                  ↑                          ↘ ❌ QA Fail ─┘
 🔴 Blocked: waiting on another ticket
 ```
 
-These six statuses are the only ones; agents and skills use exactly these labels.
-
 ## Practices
 
-- Start with a small project to learn the flow.
-- Review each phase document properly: a good concept gives better architecture and cleaner tickets.
-- Commit `.agents/` after each phase for an audit trail of decisions.
-- If a ticket is too large or unclear, ask the product-manager to split or clarify it.
-- Run long regression tests once per sprint, not after every ticket; update docs and specs after each sprint.
-- Several developer instances can work in parallel on independent tickets ("Assign TICKET-005 to software developer A").
-- `.agents/` files may be edited by hand at any time; after larger concept changes, revisit architecture and tickets.
-
-## Troubleshooting
-
-| Symptom | Cause / fix |
-|---|---|
-| No tickets available | All Ready tickets are taken or blocked; check "Show project status". |
-| Cannot advance phase | Exit criteria not met; `team-advance-phase` lists what is missing. |
-| Ticket failed QA | Findings are in the ticket file; the developer fixes and resubmits. |
-| Agent asks for a template | `.agents/templates/` is missing; run `team-init` (refresh templates only). |
+- **One spec, zero telephone game:** keeping problem, UX flows and architecture in `.agents/spec.md` prevents context loss across personas.
+- **Parallel worktrees (`herdr`):** run independent Ready tickets concurrently in separate `herdr` workspaces (`~/projects/worktrees/<repo>-TICKET-NNN`); `Expected Files/Dirs` on each ticket minimizes merge conflicts.
+- **Cross-model QA:** in Copilot CLI (`hw`), `qa-verifier` and `critic` automatically run on `gpt-5.3-codex` while Claude builds — catching blind spots same-model QA misses.
+- **Commit `.agents/`** after Spec and Planning so every worktree inherits the approved spec and ticket definitions from `main`.

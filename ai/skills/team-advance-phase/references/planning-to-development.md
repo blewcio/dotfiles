@@ -25,8 +25,8 @@ Ready to move to Development phase?
 
 You can:
   - Use "Get next ticket" to find available work
-  - Assign tickets to software-developer agents
-  - Run QA validation with qa-engineer agent
+  - Assign tickets to parallel `software-developer` agents (1 worktree per ticket)
+  - Run adversarial validation with `qa-verifier`
 
 Approve transition to Development? [Yes/No]
 ```

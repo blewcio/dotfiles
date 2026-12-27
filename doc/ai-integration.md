@@ -8,7 +8,7 @@
 | `ai/agents/` (whole directory) | `~/.claude/agents`, `~/.copilot/agents` |
 | `ai/skills/<name>/` (each dir) | `~/.claude/skills/<name>`; `~/.config/opencode/skills` and `~/.copilot/skills` point at the same directory |
 | `private/ai/skills/<name>/` | merged into the same `~/.claude/skills/` |
-| `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/.config/claude/` |
+| `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/Library/Application Support/Claude/` (macOS) or `~/.config/Claude/` (Linux) |
 
 The repo's own `CLAUDE.md` (project guide) and `ai/CLAUDE.md` (global) are different files; edit the right one.
 
@@ -36,30 +36,31 @@ Run it manually after adding a skill; no full `deploy.sh` needed.
 
 ## `bin/ai-lint`
 
-Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). The repo's `.githooks/pre-commit` runs it automatically for every `git commit` that touches `ai/`, `bin/ai-lint` or `bin/link-skills`, whoever commits (terminal, IDE or agent). It is skipped by `--no-verify` and by plumbing commands like `git commit-tree`. `deploy.sh` enables it per repo via `core.hooksPath`; it lints the working tree, not only staged content. It checks:
+Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). Global git hooks (`config/git/hooks/`) block staged secrets and strip AI `Co-Authored-By:` trailers across all repos, then chain into `.githooks/pre-commit`, which runs `bin/ai-lint --strict` automatically for every `git commit` that touches `ai/`, `private/ai/`, `bin/ai-lint`, `bin/link-skills`, or `bin/copilot-agent-models`, whoever commits (terminal, IDE or agent). It is skipped by `--no-verify` and by plumbing commands like `git commit-tree`; it lints the working tree, not only staged content. It checks:
 
 - skills are flat and `name:` equals the dir;
 - descriptions exist, stay short and say when to use the skill;
 - `references/`, `templates/` and `scripts/` paths in `SKILL.md` exist;
 - no `~/.claude/skills` or bare `/tmp/` paths, `SKILL.md` size, `evals/triggers.md` present;
-- agents set `name`, a short description without `<example>`, `model` and `tools`/`disallowedTools` (or `# tools: all` when intended), and every `skills:` entry exists and can be preloaded;
+- agents set `name`, a short description without `<example>`, valid `model` (and optional `copilot-model`) in `MODEL_MAP`, and `tools`/`disallowedTools` (or `# tools: all` when intended), and every `skills:` entry exists and can be preloaded;
 - `ai/CLAUDE.md` holds no iTerm2 text, and `~/.claude/settings.json` auto-approves no `it2` command (local warning).
 
-## Product Team workflow
+## Product Team workflow & `critic`
 
-Autonomous 6-agent system covering concept → design → architecture → planning → development → delivery. Agents are in `ai/agents/product-team/` (product-designer, ux-ui-designer, software-architect, product-manager, software-developer, qa-engineer); its skills are the flat `ai/skills/team-*` dirs. The global `ai/CLAUDE.md` tells agents to ask Bob before using it for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
+Worktree-native 3-agent system (`spec-architect`, `software-developer`, `qa-verifier`) covering `Spec → Planning → Development → Delivery`, plus a standalone `critic` (`ai/agents/critic.md`) for read-only adversarial diff/spec/security reviews in any repo. Product-team agents live in `ai/agents/product-team/`; skills are the flat `ai/skills/team-*` dirs. Each ticket runs in its own isolated git worktree (`~/projects/worktrees/<repo>-TICKET-NNN`), and `qa-verifier` / `critic` automatically route to `gpt-5.3-codex` in Copilot CLI for cross-model verification. The global `ai/CLAUDE.md` tells agents to ask Bob before using the workflow for a new product. Full docs: `ai/PRODUCT-TEAM.md`.
 
 
 ## Agent frontmatter policy
 
-- Every agent sets `model:` deliberately: `opus` for thinkers and architects (product-designer, ux-ui-designer, software-architect), `sonnet` for workers (product-manager, software-developer, qa-engineer).
-- Every agent lists `tools:` (least privilege). Only `software-developer` omits it and gets all tools. Spec-writing agents get Read/Write/Edit/Glob/Grep without Bash; `qa-engineer` may Edit only ticket files (stated in its body), never code.
+- Every agent sets `model:` deliberately: `opus` for thinkers, architects and deep critics (`spec-architect`, `critic`), `sonnet` for builders and verifiers (`software-developer`, `qa-verifier`).
+- Optional `copilot-model:` overrides which model `bin/copilot-agent-models` maps the agent to in Copilot CLI while keeping `model:` valid for Claude Code (e.g. `copilot-model: codex` routes `critic` and `qa-verifier` to `gpt-5.3-codex` for cross-family verification).
+- Every agent lists `tools:` or `disallowedTools:` (least privilege). Only `software-developer` sets `# tools: all`. `spec-architect` gets Read/Write/Edit/Glob/Grep without Bash; `qa-verifier` may Edit only ticket files (stated in its body), never code; `critic` disallows `Write, Edit`.
 - `description:` is one or two sentences saying when to use the agent; no `<example>` blocks, since descriptions are loaded into every session.
-- Agents are thin (about 30-50 lines): role, input, boundaries, a numbered procedure, when to ask Bob, output. A procedure only that agent uses stays in the agent (loaded only when it runs); it moves into a skill only when Bob or another agent needs it too (e.g. `software-developer` preloads `team-next-ticket`). Generic advice the model already knows is left out.
-- Subagents cannot talk to Bob directly: an agent that needs answers (e.g. `product-designer`) returns its questions, the main session asks and calls it again. Skeleton: `ai/skills/ai-create/templates/agent.md`.
+- Agents are thin: role, input, boundaries, a numbered procedure, when to ask Bob, output. A procedure only that agent uses stays in the agent (loaded only when it runs); it moves into a skill only when Bob or another agent needs it too (e.g. `software-developer` preloads `team-next-ticket`). Generic advice the model already knows is left out.
+- Subagents cannot talk to Bob directly: an agent that needs answers (e.g. `spec-architect`) returns its questions, the main session asks and calls it again. Skeleton: `ai/skills/ai-create/templates/agent.md`.
 - `skills:` (YAML list) preloads the **full** skill content at agent start, so list only the core procedure. Without it, an agent loads skills on demand only if `Skill` is in its `tools`. Skills with `disable-model-invocation: true` cannot be preloaded. Also name the skills in the body for CLIs that ignore `skills:`.
 - `disallowedTools:` (applied before `tools`) is the clearer choice for "everything except Write/Edit".
-- `model:` uses Claude Code aliases (`opus`, `sonnet`). Copilot CLI ignores them (it expects IDs like `claude-opus-5.5`) and falls back to inherit, so `bin/copilot-agent-models` (run by `deploy.sh`) writes the matching IDs into Copilot's `~/.copilot/settings.json` (`subagents.agents.<name>.model`). Its `MODEL_MAP` must be updated when new models ship; close Copilot sessions before running it. `ai-lint` warns when an agent's `model:` has no `MODEL_MAP` entry. The script never removes entries: after deleting an agent, remove its `subagents.agents.<name>` entry from Copilot's `settings.json` by hand. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
+- `model:` uses Claude Code aliases (`opus`, `sonnet`, `haiku`); `copilot-model:` accepts any alias in `MODEL_MAP` (`opus` → `claude-opus-5.6`, `sonnet` → `claude-sonnet-5.6`, `haiku` → `claude-haiku-5.5`, `fable` → `claude-fable-5.2`, `codex` → `gpt-5.3-codex`). `bin/copilot-agent-models` (run by `deploy.sh` and `update.sh`) syncs `~/.copilot/settings.json` (`subagents.agents.<name>.model`) and automatically prunes deleted custom agents while preserving Copilot built-ins (`explore`, `general-purpose`). Close Copilot sessions before running it so Copilot doesn't overwrite `settings.json` on exit. `ai-lint` warns when an agent's `model:` or `copilot-model:` has no `MODEL_MAP` entry. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
 
 ## herdr
 

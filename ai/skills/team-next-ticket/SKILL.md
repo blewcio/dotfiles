@@ -9,7 +9,7 @@ Find the ticket a developer should take next and, on request, claim it. Preloade
 
 ## Process
 
-1. **Preconditions:** `.agents/` must exist (otherwise: run `team-init`), and `.agents/tickets/` must hold tickets (otherwise the project is still in planning: the product-manager creates them).
+1. **Preconditions:** `.agents/` must exist (otherwise: run `team-init`), and `.agents/tickets/` must hold tickets (otherwise the project is still in Spec/Planning: `spec-architect` creates them).
 2. **Unblock:** a `🔴 Blocked` ticket whose "Blocked By" tickets are all `✅ QA Pass` becomes `🟢 Ready`; log `| [Date] | Blocked → Ready | team-next-ticket | Dependencies done |`.
 3. **Qualify:** status `🟢 Ready` and every "Blocked By" ticket `✅ QA Pass` (no dependencies always qualifies). A `❌ QA Fail` ticket of the same developer comes first.
 4. **Pick:** earliest sprint, then priority (High > Medium > Low), then lowest ticket number.

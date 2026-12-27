@@ -155,8 +155,10 @@ def lint_agent(f: Path):
         warn(f, "no model set")
     else:
         aliases = copilot_aliases()
-        if aliases is not None and model != "inherit" and model not in aliases:
-            warn(f, f"model '{model}' has no MODEL_MAP entry in bin/copilot-agent-models (Copilot falls back to inherit)")
+        for field in ("model", "copilot-model"):
+            val = fm.get(field)
+            if val and aliases is not None and val != "inherit" and val not in aliases:
+                warn(f, f"{field} '{val}' has no MODEL_MAP entry in bin/copilot-agent-models (Copilot falls back to inherit)")
     if not ({"tools", "disallowedTools"} & fm.keys()) and not any(l.strip().startswith("# tools: all") for l in raw):
         warn(f, "no tools/disallowedTools; add one, or '# tools: all' if all tools are intended")
     for skill in yaml_list(raw, "skills"):

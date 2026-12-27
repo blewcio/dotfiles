@@ -22,28 +22,42 @@ DOTFILES = Path(__file__).resolve().parent.parent
 AGENT_DIR = DOTFILES / "ai/agents"
 
 # Claude Code alias -> Copilot model ID. Update when new models ship
-# (`copilot help config` lists the IDs under `model`). "inherit" or an unknown
-# value leaves the agent on the parent session's model.
+# (`copilot help config` lists the IDs under `model`). Agents may also set
+# `copilot-model: <alias>` in frontmatter to route Copilot to a cross-family
+# model (e.g. `codex` for adversarial review) while Claude Code uses `model:`.
 MODEL_MAP = {
-    "opus": "claude-opus-5.5",
-    "sonnet": "claude-sonnet-5.5",
+    "opus": "claude-opus-5.6",
+    "sonnet": "claude-sonnet-5.6",
     "haiku": "claude-haiku-5.5",
     "fable": "claude-fable-5.2",
+    "codex": "gpt-5.3-codex",
+}
+
+# Built-in Copilot subagents whose user preferences must never be pruned
+COPILOT_BUILTINS = {
+    "explore",
+    "general-purpose",
+    "task",
+    "plan",
+    "rubber-duck",
+    "code-review",
+    "research",
+    "security-review",
 }
 
 
 def agent_models():
-    """Yield (agent name, frontmatter model) for every agent file."""
+    """Yield (agent name, effective alias) for every agent file."""
     for f in sorted(AGENT_DIR.rglob("*.md")):
         lines = f.read_text(encoding="utf-8").split("\n")
         if not lines or lines[0] != "---" or "---" not in lines[1:]:
             continue
         fields = {}
         for line in lines[1:lines.index("---", 1)]:
-            m = re.match(r"^(name|model):\s*(.*)$", line)
+            m = re.match(r"^(name|model|copilot-model):\s*(.*)$", line)
             if m:
                 fields[m.group(1)] = m.group(2).strip().strip("'\"")
-        yield fields.get("name", f.stem), fields.get("model", "")
+        yield fields.get("name", f.stem), fields.get("copilot-model") or fields.get("model", "")
 
 
 def main():
@@ -57,7 +71,9 @@ def main():
 
     agents = settings.setdefault("subagents", {}).setdefault("agents", {})
     changed = False
+    known = set(COPILOT_BUILTINS)
     for name, alias in agent_models():
+        known.add(name)
         target = MODEL_MAP.get(alias)
         if not target:
             print(f"  [skip]   {name}  (model '{alias or '-'}' has no Copilot mapping, stays inherit)")
@@ -69,6 +85,11 @@ def main():
         print(f"  [set]    {name}  {entry.get('model', 'inherit')} -> {target}")
         entry["model"] = target
         entry.setdefault("providerId", "copilot")
+        changed = True
+
+    for stale in sorted(set(agents) - known):
+        print(f"  [prune]  {stale}  (removed agent)")
+        del agents[stale]
         changed = True
 
     if changed and not dry_run:

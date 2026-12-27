@@ -5,6 +5,7 @@
 **Sprint**: [N]
 **Priority**: [High/Medium/Low]
 **Estimate**: [Hours]
+**Expected Files/Dirs**: [`src/foo/`, `tests/foo/` — used to keep parallel worktrees collision-free]
 **Dependencies**: [TICKET-XXX, TICKET-YYY or "None"]
 
 ---
@@ -57,4 +58,4 @@
 
 | Date       | Status Change       | Agent/User           | Notes                          |
 |------------|---------------------|----------------------|--------------------------------|
-| [Date]     | Created             | product-manager      | [Brief note]                   |
+| [Date]     | Created             | spec-architect       | [Brief note]                   |

@@ -20,9 +20,9 @@ Invoke this skill to check project progress:
 
 ## Process
 
-1. If `.agents/` doesn't exist, suggest running team-init instead — see Error Handling.
-2. Read `.agents/concept.md`, `.agents/design.md`, `.agents/architecture.md`, `.agents/backlog.md`, and every `.agents/tickets/*.md` file. For each ticket, read its `**Status**:` line to get one of: 🟢 Ready, 🟡 In Progress, 🔵 Dev Complete, ✅ QA Pass, ❌ QA Fail, 🔴 Blocked — skip and count any file that doesn't parse.
-3. Determine the current phase: **Concept** (concept.md missing or not approved) → **Design** (concept approved, design.md missing or not approved; skipped for projects without a UI) → **Architecture** (concept and design approved, architecture not approved) → **Planning** (architecture approved, no tickets created yet) → **Development** (tickets exist and some are incomplete) → **Delivery** (all tickets are QA Pass).
+1. If `.agents/` doesn't exist, suggest running `team-init` instead — see Error Handling.
+2. Read `.agents/spec.md`, `.agents/backlog.md`, and every `.agents/tickets/*.md` file. For each ticket, read its `**Status**:` line to get one of: 🟢 Ready, 🟡 In Progress, 🔵 Dev Complete, ✅ QA Pass, ❌ QA Fail, 🔴 Blocked — skip and count any file that doesn't parse.
+3. Determine the current phase: **Spec** (`spec.md` missing or not approved) → **Planning** (`spec.md` approved, no tickets created yet) → **Development** (tickets exist and some are incomplete) → **Delivery** (all tickets are QA Pass).
 4. Count tickets by status and compute the completion percentage.
 5. Rewrite `.agents/status.md` in place — same structure as `.agents/templates/status.md` — with the current timestamp, phase, ticket counts, and next actions.
 6. Display the dashboard to the user — see Output Format.
@@ -39,11 +39,10 @@ Last Updated: [Timestamp]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Phase Progress:
-  ✅ Concept      - Approved
-  ✅ Architecture - Approved
-  ✅ Planning     - Complete (19 tickets created)
-  🔄 Development  - In Progress (8/19 complete, 42%)
-  ⏳ Delivery     - Pending
+  ✅ Spec        - Approved
+  ✅ Planning    - Complete (19 tickets created)
+  🔄 Development - In Progress (8/19 complete, 42%)
+  ⏳ Delivery    - Pending
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -77,9 +76,8 @@ Recommended: "Get next ticket" or "Run QA on TICKET-010"
 
 Based on the current phase, suggest:
 
-- **Concept**: "Start product discovery with product designer"
-- **Architecture**: "Invoke software architect to design system"
-- **Planning**: "Have product manager create tickets"
+- **Spec**: "Discuss project idea with spec-architect"
+- **Planning**: "Have spec-architect cut backlog tickets"
 - **Development**: "Run QA on TICKET-XXX" (if a ticket is Dev Complete), "TICKET-XXX needs fixes" (if QA Fail), "Get next ticket" (if any are Ready), or "Review blocking dependencies" (if any are Blocked)
 - **Delivery**: "All tickets complete! Review final product and ship 🚀"
 

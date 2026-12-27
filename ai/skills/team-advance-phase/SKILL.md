@@ -5,16 +5,15 @@ description: Move a product team project to its next workflow phase after checki
 
 # Transition Phase Skill
 
-Manage transitions between workflow phases (Concept → UX/UI Design → Architecture → Planning → Development → Delivery), validating that the current phase is complete before asking the user to approve the move.
+Manage transitions between workflow phases (`Spec → Planning → Development → Delivery`), validating that the current phase's exit criteria are met before asking Bob to approve the move.
 
 ## Workflow Phases
 
 ```
-CONCEPT → UX/UI DESIGN → ARCHITECTURE → PLANNING → DEVELOPMENT → DELIVERY
-   ↓            ↓              ↓             ↓            ↓            ↓
-product-    ux-ui-      software-    product-     software-      (Done)
-designer    designer     architect     manager     developer
-                                                   + qa-engineer
+SPEC       → PLANNING       → DEVELOPMENT            → DELIVERY
+  ↓             ↓                  ↓                      ↓
+spec-         spec-            software-developer       (Ship)
+architect     architect        + qa-verifier (worktrees)
 ```
 
 ## Usage
@@ -22,30 +21,26 @@ designer    designer     architect     manager     developer
 Invoke this skill to move between phases:
 
 ```
-"Move to architecture phase"
-"Transition to planning"
+"Spec approved, move to planning"
 "Start development"
-"Approve concept and continue"
+"Move to delivery"
 ```
 
 ## Process
 
-1. Detect the current phase from `.agents/status.md`, or infer it from file states if that's missing.
-2. Validate that the current phase's prerequisites are met (see the matching file under Phase gates) — required files exist, required sections are present, and the phase is marked "Approved by Bob". If validation fails, report exactly what's missing (see Error Handling) and stop.
-3. Show the completion summary and the approval prompt for the target phase, and wait for explicit approval — no transition happens automatically, regardless of phase.
-4. On approval: update `.agents/status.md`, mark the current phase's document as approved, invoke the next agent with the relevant prior documents, and append a row to Project History.
+1. Detect the current phase from `.agents/status.md`, or infer it from file states if missing.
+2. Validate that the current phase's prerequisites are met (see the matching file under Phase gates). If validation fails, report what is missing and stop.
+3. Show the completion summary and the approval prompt for the target phase, and wait for Bob's explicit approval — no transition happens automatically.
+4. On approval: update `.agents/status.md`, mark the current phase's document as approved, invoke the next agent, and append a row to Transition History.
 5. On denial: stay in the current phase and suggest what to revise.
 
 ## Phase gates
 
-Read only the file for the requested transition; each holds the exit criteria, the approval prompt and the on-approval steps.
+Read only the file for the requested transition:
 
 | Transition | File |
 |---|---|
-| CONCEPT → UX/UI DESIGN | `references/concept-to-design.md` |
-| UX/UI DESIGN → ARCHITECTURE | `references/design-to-architecture.md` |
-| CONCEPT → ARCHITECTURE (Skip UX/UI Design) | `references/concept-to-architecture.md` |
-| ARCHITECTURE → PLANNING | `references/architecture-to-planning.md` |
+| SPEC → PLANNING | `references/spec-to-planning.md` |
 | PLANNING → DEVELOPMENT | `references/planning-to-development.md` |
 | DEVELOPMENT → DELIVERY | `references/development-to-delivery.md` |
 
@@ -99,9 +94,8 @@ Record each transition in `.agents/status.md`:
 
 | Date       | From Phase    | To Phase      | Approved By | Notes              |
 |------------|---------------|---------------|-------------|--------------------|
-| 2026-02-20 | -             | CONCEPT       | System      | Project initialized |
-| 2026-02-21 | CONCEPT       | ARCHITECTURE  | Bob         | Concept approved   |
-| 2026-02-22 | ARCHITECTURE  | PLANNING      | Bob         | Architecture OK    |
-| 2026-02-23 | PLANNING      | DEVELOPMENT   | Bob         | 19 tickets created |
+| 2026-02-20 | -             | SPEC          | team-init   | Project initialized |
+| 2026-02-21 | SPEC          | PLANNING      | Bob         | Spec approved      |
+| 2026-02-22 | PLANNING      | DEVELOPMENT   | Bob         | 12 tickets created |
 | 2026-03-01 | DEVELOPMENT   | DELIVERY      | Bob         | All tickets QA pass |
 ```

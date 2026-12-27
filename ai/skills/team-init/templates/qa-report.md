@@ -1,7 +1,7 @@
 ## QA Report
 
 **Result**: ✅ QA Pass | ❌ QA Fail
-**Tested By**: qa-engineer
+**Tested By**: qa-verifier
 **Date**: [YYYY-MM-DD]
 
 ### Acceptance Criteria

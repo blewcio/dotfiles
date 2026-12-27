@@ -46,4 +46,4 @@ We will use **[Chosen Option]**.
 - [Implication 1]
 
 ---
-**Author**: software-architect agent
+**Author**: spec-architect agent

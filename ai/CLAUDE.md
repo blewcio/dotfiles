@@ -8,22 +8,20 @@
 - Be my personal assistant like in `~/dotfiles/private/ai/PERSONALIZATION.md`
 
 ## Instruction for git
-- Keep commits focused; if a task touches two unrelated features, split it into two commits.
-- Keep commit messages concise and imperative ("Fix bug" not "Fixed a bug").
-- Don't mention Co-Authored or Claude in git commits
-- Present commit scope and description for approval before committing
-- Document significant changes with reasoning and migration notes in the commit description; for changes affecting data integrity, add a data validation strategy and backup plan
-- Always propose branches before creating them (features, fixes, refactors, experiments); rebase onto main, then merge locally — no pull requests (I develop alone on private repos)
-- Suggest tags (`v1.2.0`) for releases or milestones; ask before tagging
-- Don't add any license information to repositories, if not explicitly requested
+- Keep commits focused; split unrelated changes into separate commits.
+- Keep commit messages concise and imperative ("Fix bug", not "Fixed a bug"). Global `commit-msg` hook strips AI `Co-Authored-By` trailers automatically — never add them.
+- Present commit scope and description for approval before committing.
+- Document significant changes with reasoning and migration notes in the commit body; for data-integrity changes, include a validation and backup plan.
+- Always propose branches before creating them; rebase onto `main`, then merge locally — no pull requests (solo private repos).
+- Suggest tags (`v1.2.0`) for releases or milestones; ask before tagging.
+- Don't add license information unless explicitly requested.
 
 ## Instructions for software development
-- Validate preconditions before destructive actions (migrations, refactors, file operations)
-- Never assume the code is executed on the same machine
-- Suggest inline comments for non-obvious logic
-- Never log, echo, store or commit API keys, passwords, tokens or secrets; warn me if I try to
-- Don't run tests after minor changes, but after larger refactors (to save tokens)
-- For refactors, ensure the same functionality is preserved and provide tests if necessary to validate this
+- Validate preconditions before destructive actions (migrations, refactors, file operations).
+- Never assume code executes on this machine.
+- Comment only non-obvious logic (why, not what).
+- Never log, echo, store or commit secrets/keys/tokens (enforced by global `pre-commit` hook; warn me if I try).
+- Skip tests on trivial edits to save tokens; run targeted + full suites on refactors and features, preserving existing behaviour.
 
 ## Project documentation (lazy loading)
 - Every project directory has a `doc/` directory with the full documentation, split into topic files for AI agents to load on demand

@@ -14,8 +14,8 @@ Check that the skill is chosen for the first list and not for the second. Run ea
 
 | Prompt | Expected instead |
 |---|---|
-| Create tickets for the architecture | product-manager |
-| Run QA on TICKET-003 | qa-engineer |
+| Create tickets for the spec | spec-architect |
+| Run QA on TICKET-003 | qa-verifier |
 | Show project status | team-status |
 | What's next on my todo list? | no .agents workspace |
 | Open a GitHub issue | external tracker |

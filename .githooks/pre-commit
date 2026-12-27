@@ -4,7 +4,7 @@
 # Lints the working tree, not only the staged content; bypass with --no-verify.
 set -euo pipefail
 
-if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(ai/|bin/ai-lint$|bin/link-skills$)'; then
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^(ai/|bin/ai-lint$|bin/link-skills$|bin/copilot-agent-models$)'; then
     root="$(git rev-parse --show-toplevel)"
     if ! "$root/bin/ai-lint"; then
         echo "pre-commit: ai-lint failed; fix the errors above or commit with --no-verify." >&2

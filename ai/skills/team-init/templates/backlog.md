@@ -23,7 +23,7 @@
 **Total Tickets**: [N]
 **Total Estimate**: [Sum of hours]
 **Status**: Ready for development
-**Last Updated**: [Date] by product-manager agent
+**Last Updated**: [Date] by spec-architect
 
 ---
 
