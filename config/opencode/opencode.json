@@ -19,6 +19,10 @@
         "phi4-mini": {
           "name": "Phi-4 mini (Local)",
           "tools": true
+        },
+        "gemma4:12b": {
+          "name": "Gemma 4 12B (Local)",
+          "tools": true
         }
       }
     }
