@@ -13,6 +13,7 @@ Entry point for AI agents and humans. Read only the file that matches your task 
 | [ai-integration.md](ai-integration.md) | touch `ai/` (global CLAUDE.md, agents, skills, product team, `link-skills`) |
 | [submodules.md](submodules.md) | clone, update or add a submodule (`private`, `vim-config`, Catppuccin themes) |
 | [platforms.md](platforms.md) | change `mac/` or `linux/`: Brewfile, Debian packages, macOS defaults |
+| [TODO.md](TODO.md) | look for open follow-ups, or leave one for later |
 
 ## Generated cheat sheet
 

@@ -17,6 +17,7 @@ Personal dotfiles for macOS and Linux: shell configuration (zsh and bash from on
 | `ai/` (agents, skills, `link-skills`, product team) | `doc/ai-integration.md` |
 | Submodules (`private`, `vim-config`, themes) | `doc/submodules.md` |
 | `mac/` and `linux/` (Brewfile, packages, defaults) | `doc/platforms.md` |
+| Open follow-ups, deferred work | `doc/TODO.md` |
 | Keybinding cheat sheets, how-tos, command list | `doc/README.md` |
 
 ## Rules that always apply
