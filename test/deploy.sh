@@ -360,6 +360,46 @@ test_submodules() {
   check "offline upgrade fails and keeps the checkout" "1:two" "$?:$(cat "$df/private/file")"
 }
 
+# A public submodule that itself holds a submodule, like Vundle inside vim-config
+test_nested_submodules() {
+  new
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+  local sub="$df/config/bat/themes" git_file=(git -c protocol.file.allow=always)
+  rm -rf "$df/private" "$sub"
+  git init -q "$box/inner"
+  echo one >"$box/inner/file"
+  git -C "$box/inner" add file
+  git -C "$box/inner" commit -qm one
+  git init -q "$box/public"
+  "${git_file[@]}" -C "$box/public" submodule --quiet add "$box/inner" inner >/dev/null 2>&1
+  git -C "$box/public" commit -qm init
+  git -C "$df" init -q
+  "${git_file[@]}" -C "$df" submodule --quiet add "$box/public" config/bat/themes >/dev/null 2>&1
+  git -C "$df" commit -qm init
+  git -C "$df" submodule --quiet deinit -f --all >/dev/null
+
+  run_in update.sh -- --non-interactive --no-packages
+  check "nested submodule is initialized, not left as an empty dir" "0:one" "$?:$(cat "$sub/inner/file" 2>&1)"
+
+  # Record a newer inner revision in public and in the dotfiles repo
+  advance_remote inner two
+  # Submodule checkouts are detached, so fetch and check out instead of pull
+  "${git_file[@]}" -C "$box/public/inner" fetch -q && git -C "$box/public/inner" checkout -q FETCH_HEAD
+  git -C "$box/public" commit -qam bump
+  "${git_file[@]}" -C "$sub" fetch -q && git -C "$sub" checkout -q FETCH_HEAD
+  git -C "$df" commit -qam bump
+  echo local >"$sub/inner/file"
+  run_in update.sh -- --non-interactive --no-packages
+  check "local changes in a nested submodule are kept and reported" "0:local:yes" \
+    "$?:$(cat "$sub/inner/file"):$(out_has 'inner has local changes')"
+
+  git -C "$sub/inner" checkout -q -- file
+  run_in update.sh -- --non-interactive --no-packages
+  check "clean nested submodule moves to its recorded revision" "0:two" "$?:$(cat "$sub/inner/file")"
+  unset GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+}
+
 test_update_tools() {
   new
   mkdir -p "$home/.antidote"
@@ -501,7 +541,7 @@ path_bash="$(command -v bash)"
 [ "$path_bash" -ef /bin/bash ] || shells="$shells $path_bash"
 for sh in $shells; do
   for suite in read_only apply_twice platforms conflicts_and_restore replace_dir restore_conflicts \
-    symlinked_rc_and_parent missing_sources link_skills provision_failures submodules update_tools \
+    symlinked_rc_and_parent missing_sources link_skills provision_failures submodules nested_submodules update_tools \
     journal_failure missing_backup restore_link_conflict bad_args provision_only_vim agent_models; do
     "test_$suite"
   done
