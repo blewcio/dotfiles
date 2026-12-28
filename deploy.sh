@@ -1,455 +1,356 @@
 #!/bin/bash
 #
 # Dotfiles Deployment Script
-# This script is idempotent and can be safely run multiple times
+# Idempotent. Anything it replaces is backed up and can be restored.
 #
-# Usage: ./deploy.sh
+# Usage: ./deploy.sh [options]
+#   (no options)        Interactive: provision tools/packages, then deploy config
+#   --apply             Deploy config only (links, rc files); no installs or downloads
+#   --provision         Submodules, tools and packages only (combine with --apply for both)
+#   --check             Read-only; exit 1 if anything is pending or conflicting
+#   --dry-run           Read-only; show what would change
+#   --non-interactive   Never prompt; implies --apply unless --provision is given
+#   --replace-dir PATH  With --apply: move the real directory at PATH into the backup (repeatable)
+#   --restore ID        Preview a restore; applies after confirmation or with --apply
+#   -h, --help          Show this help
 #
 
-DOTFILES_DIR=~/dotfiles
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DOTFILES_DIR="${DOTFILES_DIR:-$HOME/dotfiles}"
 SHELLRC_FILE=shellrc.sh
 CATPPUCCIN_VARIANT=mocha
 
-echo "================================"
-echo "Dotfiles Deployment Starting..."
-echo "================================"
-echo ""
+# shellcheck source=lib/links.sh
+. "$SELF_DIR/lib/links.sh"
+# shellcheck source=lib/manifest.sh
+. "$SELF_DIR/lib/manifest.sh"
+# shellcheck source=lib/provision.sh
+. "$SELF_DIR/lib/provision.sh"
 
-# ============================================
-# General: Git Submodules
-# ============================================
+usage() { sed -n '3,17p' "$SELF_DIR/deploy.sh" | sed 's/^# \{0,1\}//'; }
 
-# Initialize private configuration submodule if it exists and is accessible
-if [ -f "$DOTFILES_DIR/.gitmodules" ] && grep -q "path = private" "$DOTFILES_DIR/.gitmodules" 2>/dev/null; then
-  # Check if submodule directory is empty or doesn't exist
-  if [ ! -d "$DOTFILES_DIR/private" ] || [ -z "$(ls -A "$DOTFILES_DIR/private" 2>/dev/null)" ]; then
-    echo "Initializing private configuration submodule..."
-    if git -C "$DOTFILES_DIR" submodule update --init private 2>/dev/null; then
-      echo "✓ Private submodule initialized successfully"
-    else
-      echo "⚠ Private submodule not accessible - skipping (this is normal if you don't have access)"
-    fi
-  else
-    echo "Private submodule already initialized - skipping"
-  fi
-fi
+apply=0 provision=0 plan="" restore="" replace=0
 
-# Initialize vim-config submodule
-if [ ! -d "$DOTFILES_DIR/vim-config" ] || [ -z "$(ls -A "$DOTFILES_DIR/vim-config" 2>/dev/null)" ]; then
-  echo "Initializing vim-config submodule..."
-  git -C "$DOTFILES_DIR" submodule update --init vim-config
-  echo "✓ vim-config submodule initialized"
-else
-  echo "vim-config submodule already initialized - skipping"
-fi
+# need_value option argument-count value
+need_value() {
+  [ "$2" -ge 2 ] && [ -n "$3" ] && [[ "$3" != -* ]] && return 0
+  echo "$1 needs a value" >&2
+  exit 2
+}
 
-# Initialize Catppuccin theme submodules (bat, btop, delta, yazi)
-for theme_submodule in config/bat/themes config/btop/themes config/delta/themes config/yazi/themes; do
-  if [ ! -d "$DOTFILES_DIR/$theme_submodule" ] || [ -z "$(ls -A "$DOTFILES_DIR/$theme_submodule" 2>/dev/null)" ]; then
-    echo "Initializing $theme_submodule submodule..."
-    git -C "$DOTFILES_DIR" submodule update --init "$theme_submodule"
-    echo "✓ $theme_submodule submodule initialized"
-  else
-    echo "$theme_submodule submodule already initialized - skipping"
-  fi
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --apply) apply=1 ;;
+    --provision) provision=1 ;;
+    --check) plan=check ;;
+    --dry-run) [ "$plan" = check ] || plan=dry-run ;;
+    --non-interactive) LD_INTERACTIVE=0 ;;
+    --replace-dir)
+      need_value "$1" $# "${2:-}"
+      ld_approve_dir "$2"
+      replace=1
+      shift
+      ;;
+    --restore)
+      need_value "$1" $# "${2:-}"
+      restore="$2"
+      shift
+      ;;
+    -h | --help) usage; exit 0 ;;
+    *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
+  esac
+  shift
 done
 
-# ============================================
-# General: Shell Plugin Managers
-# ============================================
-
-# Install zsh plugin manager (Antidote)
-if [[ "$SHELL" == *zsh ]]; then
-  if [ ! -d "${HOME}/.antidote" ]; then
-    echo "Installing Antidote plugin manager..."
-    git clone --depth=1 https://github.com/mattmc3/antidote.git ${HOME}/.antidote
-  else
-    echo "Antidote already installed - skipping"
-  fi
+if [ "$replace" = 1 ] && [ "$apply" = 0 ] && [ -z "$plan" ]; then
+  echo "--replace-dir requires --apply (or --check/--dry-run)" >&2
+  exit 2
 fi
 
-# Install ble.sh (Bash Line Editor) for autosuggestions, syntax highlighting, and enhanced completion
-# Only installed on Linux with bash as the current shell (macOS uses zsh)
-if [[ "$(uname)" != "Darwin" ]] && [[ "$SHELL" == *bash ]]; then
-  if [ ! -d "$HOME/.local/share/blesh" ]; then
-    echo "Installing ble.sh (Bash Line Editor)..."
-    if ! command -v gawk >/dev/null 2>&1; then
-      echo "⚠ gawk not found - skipping ble.sh install (install gawk first, e.g. brew install gawk)"
-    elif git clone --recursive --depth 1 --shallow-submodules https://github.com/akinomyoga/ble.sh.git /tmp/ble.sh; then
-      if make -C /tmp/ble.sh install PREFIX=~/.local; then
-        echo "✓ ble.sh installed successfully"
-      else
-        echo "⚠ ble.sh build failed - skipping"
-      fi
-      rm -rf /tmp/ble.sh
+if [ -n "$restore" ]; then
+  [ "$replace" = 0 ] || { echo "--restore cannot be combined with --replace-dir" >&2; exit 2; }
+  [ "$provision" = 0 ] || { echo "--restore cannot be combined with --provision" >&2; exit 2; }
+  if [ -n "$plan" ]; then how=0
+  elif [ "$apply" = 1 ]; then how=1
+  elif [ "$LD_INTERACTIVE" = 1 ] && [ -t 0 ]; then how=ask
+  else how=0; fi
+  ld_restore "$restore" "$how"
+  exit
+fi
+
+if [ -n "$plan" ] && [ "$apply" = 1 ]; then
+  echo "--apply cannot be combined with --check or --dry-run" >&2
+  exit 2
+fi
+if [ -n "$plan" ]; then
+  LD_MODE=plan
+  LD_INTERACTIVE=0
+  export GIT_OPTIONAL_LOCKS=0 PYTHONDONTWRITEBYTECODE=1
+elif [ "$apply" = 0 ] && [ "$provision" = 0 ]; then
+  apply=1
+  [ "$LD_INTERACTIVE" = 1 ] && provision=1
+fi
+[ "$LD_INTERACTIVE" = 1 ] || export GIT_TERMINAL_PROMPT=0
+
+if [ ! -d "$DOTFILES_DIR" ]; then
+  echo "Dotfiles directory not found: $DOTFILES_DIR" >&2
+  exit 1
+fi
+[ "$DOTFILES_DIR" -ef "$SELF_DIR" ] || echo "Note: deploying $DOTFILES_DIR, not the checkout of this script ($SELF_DIR)"
+
+# ============================================
+# Provisioning: before config deployment
+# ============================================
+
+# git_tool name directory clone-args...
+git_tool() {
+  local name="$1" dir="$2"
+  shift 2
+  if [ -d "$dir" ]; then
+    ld_ok
+  elif mkdir -p "$(dirname "$dir")" && git clone "$@" "$dir"; then
+    ld_changed installed "$name"
+  else
+    ld_fail "could not install $name"
+  fi
+}
+
+install_fasd() {
+  # fasd was removed from Homebrew core: pinned upstream script, verified by SHA-256
+  local commit=d41c4b0470abb8528132a7e1a6d5055403e6cbfe
+  local sha=7ceb0974f93d52abc9867b4bf411e824c674028e1702c75d98c2f55b66dfb35c
+  if [ -x "$DOTFILES_DIR/bin/fasd" ]; then
+    ld_ok
+  elif pv_fetch "https://raw.githubusercontent.com/clvv/fasd/$commit/fasd" "$DOTFILES_DIR/bin/fasd" 755 "$sha"; then
+    ld_changed installed "fasd (verified)"
+  else
+    ld_fail "could not install fasd"
+  fi
+}
+
+provision_tools() {
+  echo "Submodules (recorded revisions):"
+  pv_recorded_submodules "$DOTFILES_DIR"
+
+  echo "Tools:"
+  if [[ "$SHELL" == *zsh ]]; then
+    git_tool Antidote "$HOME/.antidote" --depth=1 https://github.com/mattmc3/antidote.git
+  fi
+
+  # ble.sh: Linux with bash only (macOS uses zsh)
+  if [ "$(uname)" != Darwin ] && [[ "$SHELL" == *bash ]]; then
+    if [ -d "$HOME/.local/share/blesh" ]; then
+      ld_ok
+    elif ! command -v gawk >/dev/null 2>&1; then
+      ld_skip "ble.sh needs gawk (install it first)"
+    elif pv_blesh_install; then
+      ld_changed installed ble.sh
     else
-      echo "⚠ Failed to clone ble.sh - skipping"
+      ld_fail "could not install ble.sh"
     fi
-  else
-    echo "ble.sh already installed - skipping"
-  fi
-  # Note: ble.sh initialization is handled in shellrc.sh for centralized configuration
-  # Note: bash-completion package can also be installed for enhanced tab completions
-  #   macOS: brew install bash-completion@2
-  #   Linux: apt install bash-completion (usually pre-installed)
-fi
-
-# ============================================
-# General: Shell RC Files
-# ============================================
-
-# Check which shell files exist and add sourcing of shellrc.sh
-for f in .bashrc .zshrc; do
-  rc_file="$HOME/$f"
-
-  if [ ! -f $rc_file ]; then
-    continue
   fi
 
-  # Check if already included
-  if [ -n "$(grep "$SHELLRC_FILE" ${rc_file})" ]; then
-    echo "Auto-load lines already found in $rc_file"
-    continue
-  fi
-
-  echo "Adding auto-load lines to $rc_file"
-  echo "[[ -r \"$DOTFILES_DIR/$SHELLRC_FILE\" ]] && source $DOTFILES_DIR/$SHELLRC_FILE" >> $rc_file
-done
-
-# ============================================
-# General: Additional Tools
-# ============================================
-
-# Python packages for visidata
-if [[ -x "$(command -v pip3)" ]]; then
-  # Check if packages are already installed
-  if ! pip3 list --user 2>/dev/null | grep -q "xlrd\|openpyxl"; then
-    read -p "Install python packages for visidata (xlrd, openpyxl)? (y/n): " choice
-    if [ "$choice" = "y" ] || [ "$choice" = "Y" ]; then
-      echo "Installing Python packages..."
-      pip3 install --user xlrd openpyxl
+  if command -v pip3 >/dev/null 2>&1; then
+    if pip3 list --user 2>/dev/null | grep -q "xlrd\|openpyxl"; then
+      ld_ok
+    elif pv_confirm "Install python packages for visidata (xlrd, openpyxl)?"; then
+      if pip3 install --user xlrd openpyxl; then ld_changed installed "xlrd openpyxl"; else ld_fail "pip3 install failed"; fi
     fi
-  else
-    echo "Python packages (xlrd, openpyxl) already installed - skipping"
   fi
-else
-  echo "pip3 not installed - skipping Python packages"
-fi
 
-# fasd (removed from Homebrew core — install pinned upstream script verified by SHA256)
-FASD_BIN="$DOTFILES_DIR/bin/fasd"
-FASD_COMMIT="d41c4b0470abb8528132a7e1a6d5055403e6cbfe"
-FASD_SHA256="7ceb0974f93d52abc9867b4bf411e824c674028e1702c75d98c2f55b66dfb35c"
-if [ ! -x "$FASD_BIN" ]; then
-  echo "Installing fasd (pinned $FASD_COMMIT)..."
-  fasd_tmp="$(mktemp "${TMPDIR:-/tmp}/fasd.XXXXXX")"
-  if curl -fsSL "https://raw.githubusercontent.com/clvv/fasd/${FASD_COMMIT}/fasd" -o "$fasd_tmp"; then
-    if command -v shasum >/dev/null 2>&1; then
-      actual_sha="$(shasum -a 256 "$fasd_tmp" | awk '{print $1}')"
+  install_fasd
+  git_tool "tmux plugin manager" "$HOME/.tmux/plugins/tpm" https://github.com/tmux-plugins/tpm
+}
+
+provision_macos() {
+  local theme="$DOTFILES_DIR/config/iterm/catppuccin-mocha.itermcolors" shell
+  if [ -r "$DOTFILES_DIR/mac/mac-install.sh" ] && pv_confirm "Install brew and packages from Brewfile?"; then
+    echo "If brew reports outdated Command Line Tools: sudo xcode-select --install"
+    bash "$DOTFILES_DIR/mac/mac-install.sh" || ld_fail "mac-install.sh failed"
+  fi
+
+  # shellrc.sh loads these; downloading them directly avoids piping an installer into a shell
+  for shell in bash zsh; do
+    if [ -f "$HOME/.iterm2_shell_integration.$shell" ]; then
+      ld_ok
+    elif pv_fetch "https://iterm2.com/shell_integration/$shell" "$HOME/.iterm2_shell_integration.$shell" 644 "" iterm2; then
+      ld_changed installed "iTerm2 $shell integration"
     else
-      actual_sha="$(sha256sum "$fasd_tmp" | awk '{print $1}')"
-    fi
-    if [ "$actual_sha" = "$FASD_SHA256" ]; then
-      mv "$fasd_tmp" "$FASD_BIN"
-      chmod +x "$FASD_BIN"
-      echo "✓ fasd verified and installed to $FASD_BIN"
-    else
-      rm -f "$fasd_tmp"
-      echo "⚠ fasd SHA256 mismatch (got $actual_sha) - skipping"
-    fi
-    unset actual_sha
-  else
-    rm -f "$fasd_tmp"
-    echo "⚠ Failed to download fasd - skipping"
-  fi
-  unset fasd_tmp
-else
-  echo "fasd already installed - skipping"
-fi
-unset FASD_BIN FASD_COMMIT FASD_SHA256
-
-# Tmux plugin manager (TPM)
-if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then
-  echo "Installing tmux plugin manager (TPM)..."
-  mkdir -p ~/.tmux/plugins
-  git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
-else
-  echo "Tmux plugin manager already installed - skipping"
-fi
-
-# ============================================
-# Platform: macOS
-# ============================================
-
-if [ "$(uname)" = "Darwin" ]; then
-
-  # Install Homebrew and packages from Brewfile
-  echo "⚠ Ensure Xcode Command Line Tools are up to date before installing packages."
-  echo "  If brew fails with 'Command Line Tools are too outdated', run:"
-  echo "    sudo rm -rf /Library/Developer/CommandLineTools"
-  echo "    sudo xcode-select --install"
-  echo ""
-  mac_install=$DOTFILES_DIR/mac/mac-install.sh
-  if [[ -r "$mac_install" ]]; then
-    read -p "Install brew and packages from Brewfile? (y/n): " choice
-    if [[ "$choice" == "y" || "$choice" == "Y" ]]; then
-      bash "$mac_install"
-    fi
-  fi
-  unset mac_install choice
-
-  # Download iTerm2 shell integration
-  if [ ! -f "$HOME/.iterm2_shell_integration.bash" ] && [ ! -f "$HOME/.iterm2_shell_integration.zsh" ]; then
-    echo "Installing iTerm2 shell integration..."
-    curl -fsSL https://iterm2.com/misc/install_shell_integration.sh | bash
-  else
-    echo "iTerm2 shell integration already installed - skipping"
-  fi
-
-  # Download iTerm2 Catppuccin theme
-  mkdir -p $DOTFILES_DIR/config/iterm
-  if [ ! -f "$DOTFILES_DIR/config/iterm/catppuccin-mocha.itermcolors" ]; then
-    echo "Downloading Catppuccin Mocha theme for iTerm2..."
-    # -f: fail on HTTP errors instead of saving GitHub's 404 page as the theme
-    if curl -fL https://github.com/catppuccin/iterm/raw/main/colors/catppuccin-mocha.itermcolors \
-      -o $DOTFILES_DIR/config/iterm/catppuccin-mocha.itermcolors; then
-      echo "Catppuccin theme downloaded to config/iterm/"
-    else
-      rm -f $DOTFILES_DIR/config/iterm/catppuccin-mocha.itermcolors
-      echo "Failed to download Catppuccin theme - skipping"
-    fi
-  else
-    echo "Catppuccin theme already downloaded - skipping"
-  fi
-
-  # FZF key bindings and completion
-  if [[ -x "$(command -v fzf)" ]]; then
-    if ! grep -q "fzf" "$HOME/.zshrc" 2>/dev/null && ! grep -q "fzf" "$HOME/.bashrc" 2>/dev/null; then
-      echo "Installing FZF key bindings..."
-      $(brew --prefix)/opt/fzf/install --key-bindings --completion --no-update-rc
-    else
-      echo "FZF already configured - skipping"
-    fi
-  fi
-
-fi
-
-# ============================================
-# Platform: Linux
-# ============================================
-
-if [ "$(uname)" = "Linux" ]; then
-
-  linux_install=$DOTFILES_DIR/linux/linux-install.sh
-  if [[ -r "$linux_install" ]]; then
-    bash "$linux_install"
-  else
-    echo "linux-install.sh not found at $linux_install - skipping Linux package installation"
-  fi
-  unset linux_install
-
-fi
-
-# ============================================
-# General: Symlink Configuration Files
-# ============================================
-
-echo "Creating symlinks for configuration files..."
-ln -sf $DOTFILES_DIR/config/tmux/tmux.conf ~/.tmux.conf
-ln -sf $DOTFILES_DIR/config/ripgrep/ignore ~/.ignore
-ln -sf $DOTFILES_DIR/config/visidata/visidatarc ~/.visidatarc
-ln -sf $DOTFILES_DIR/config/git/gitconfig ~/.gitconfig
-ln -sf $DOTFILES_DIR/config/git/gitignore_global ~/.gitignore_global
-
-# Use Apple Keychain for HTTPS git credentials on macOS (overrides cache default in gitconfig)
-if [ "$(uname)" = "Darwin" ]; then
-  git config --file "$HOME/.gitconfig.local" credential.helper osxkeychain
-fi
-
-mkdir -p ~/.config/fd
-ln -sf $DOTFILES_DIR/config/fd/ignore ~/.config/fd/ignore
-
-mkdir -p ~/.config/bat
-ln -sf $DOTFILES_DIR/config/bat/config ~/.config/bat/config
-ln -sfn $DOTFILES_DIR/config/bat/themes/themes ~/.config/bat/themes
-
-# Rebuild bat cache with new themes
-if command -v bat >/dev/null 2>&1; then
-  bat cache --build >/dev/null 2>&1
-  echo "✓ Rebuilt bat cache"
-fi
-
-mkdir -p ~/.config/fastfetch
-ln -sf $DOTFILES_DIR/config/fastfetch/config.jsonc ~/.config/fastfetch/config.jsonc
-
-mkdir -p ~/.config/yazi
-ln -sf $DOTFILES_DIR/config/yazi/yazi.toml ~/.config/yazi/yazi.toml
-ln -sf $DOTFILES_DIR/config/yazi/themes/themes/$CATPPUCCIN_VARIANT/catppuccin-$CATPPUCCIN_VARIANT-blue.toml ~/.config/yazi/theme.toml
-
-mkdir -p ~/.config/mc
-ln -sf $DOTFILES_DIR/config/mc/mc.keymap ~/.config/mc/mc.keymap
-
-mkdir -p ~/.config/pet
-ln -sf $DOTFILES_DIR/config/pet/snippet.toml ~/.config/pet/snippet.toml
-
-mkdir -p ~/.config/herdr
-ln -sf $DOTFILES_DIR/config/herdr/config.toml ~/.config/herdr/config.toml
-
-ln -sf $DOTFILES_DIR/config/topgrade/topgrade.toml ~/.config/topgrade.toml
-
-# herdr agent integrations: SessionStart hooks that let herdr resume Claude Code
-# and Copilot CLI sessions after a restart. They edit each agent's settings.json
-# (outside dotfiles), so install only when herdr and the agent's config dir exist
-# and the integration isn't already current. Failures never abort the deploy.
-if command -v herdr >/dev/null 2>&1; then
-  herdr_agent_dirs="claude:${CLAUDE_CONFIG_DIR:-$HOME/.claude} copilot:${COPILOT_HOME:-$HOME/.copilot}"
-  for entry in $herdr_agent_dirs; do
-    agent="${entry%%:*}"
-    agent_dir="${entry#*:}"
-    [ -d "$agent_dir" ] || continue
-    if herdr integration status 2>/dev/null | grep -q "^$agent: current"; then
-      echo "herdr integration for $agent already current"
-    else
-      echo "Installing herdr integration for $agent..."
-      herdr integration install "$agent" || echo "  (herdr integration install $agent failed, skipping)"
+      ld_fail "could not download iTerm2 $shell integration"
     fi
   done
-fi
 
-mkdir -p ~/.config/delta/themes
-ln -sf $DOTFILES_DIR/config/delta/themes/catppuccin.gitconfig ~/.config/delta/themes/catppuccin.gitconfig
-
-mkdir -p ~/.config/btop/themes
-ln -sf $DOTFILES_DIR/config/btop/btop.conf ~/.config/btop/btop.conf
-ln -sf $DOTFILES_DIR/config/btop/themes/themes/catppuccin_${CATPPUCCIN_VARIANT}.theme ~/.config/btop/themes/catppuccin_${CATPPUCCIN_VARIANT}.theme
-
-# lazygit: macOS stores config in a buried Application Support directory;
-# create a stable ~/.config/lazygit path that works on both platforms
-mkdir -p ~/.config/lazygit
-if [ "$(uname)" = "Darwin" ]; then
-  APPSUPPORT="$HOME/Library/Application Support"
-  mkdir -p "$APPSUPPORT/lazygit"
-  ln -sf "$APPSUPPORT/lazygit" ~/.config/lazygit/AppSupport
-  ln -sf $DOTFILES_DIR/config/lazygit/config.yml "$APPSUPPORT/lazygit/config.yml"
-else
-  ln -sf $DOTFILES_DIR/config/lazygit/config.yml ~/.config/lazygit/config.yml
-fi
-
-# Antidote plugin configuration
-ln -sf $DOTFILES_DIR/config/zsh/zsh_plugins.txt ~/.zsh_plugins.txt
-
-# Claude Code and Desktop use different config directories
-mkdir -p ~/.claude
-ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.claude/CLAUDE.md
-ln -sfn $DOTFILES_DIR/ai/agents ~/.claude/agents
-
-if [ "$(uname)" = "Darwin" ]; then
-  mkdir -p "$HOME/Library/Application Support/Claude"
-  ln -sf "$DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json" "$HOME/Library/Application Support/Claude/claude_desktop_config.json"
-else
-  mkdir -p ~/.config/claude
-  ln -sf $DOTFILES_DIR/config/claude_desktop/claude_desktop_config.json ~/.config/claude/claude_desktop_config.json
-fi
-
-mkdir -p ~/.config/opencode
-ln -sf $DOTFILES_DIR/config/opencode/opencode.json ~/.config/opencode/opencode.json
-ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.config/opencode/AGENTS.md
-
-# GitHub Copilot CLI reads personal instructions and agents from ~/.copilot
-# (-n: don't nest the link inside an existing agents dir-symlink)
-mkdir -p ~/.copilot
-ln -sf $DOTFILES_DIR/ai/CLAUDE.md ~/.copilot/copilot-instructions.md
-ln -sfn $DOTFILES_DIR/ai/agents ~/.copilot/agents
-bash $DOTFILES_DIR/bin/link-skills
-# Copilot ignores Claude model aliases in agent frontmatter; map them in its settings
-python3 $DOTFILES_DIR/bin/copilot-agent-models || echo "copilot-agent-models failed (non-fatal)"
-
-# Global git hooks live in config/git/hooks (via gitconfig core.hooksPath) and
-# chain into repo-local .githooks/* automatically; clear any legacy local override.
-git -C "$DOTFILES_DIR" config --local --unset core.hooksPath 2>/dev/null || true
-
-echo "Symlinks created successfully"
-
-# ============================================
-# General: Vim and Neovim Configuration
-# ============================================
-
-echo "Setting up Vim configuration..."
-
-# Symlink classic Vim configuration
-ln -sf $DOTFILES_DIR/vim-config/.vimrc ~/.vimrc
-ln -sfn $DOTFILES_DIR/vim-config/.vim ~/.vim
-
-# Create tmp dirs for Vim (vim cannot create them automatically)
-mkdir -p $HOME/.vim/var/view
-mkdir -p $HOME/.vim/var/swp
-mkdir -p $HOME/.vim/var/undo
-mkdir -p $HOME/.vim/var/backup
-
-# Vundle plugin manager
-if [ ! -d "$DOTFILES_DIR/vim-config/.vim/bundle/Vundle.vim" ]; then
-  echo "  Installing Vundle plugin manager..."
-  git clone https://github.com/VundleVim/Vundle.vim.git $DOTFILES_DIR/vim-config/.vim/bundle/Vundle.vim
-  if command -v vim >/dev/null 2>&1; then
-    vim +PluginInstall +qall
+  if [ -f "$theme" ]; then
+    ld_ok
+  elif pv_fetch "$PV_ITERM_THEME_URL" "$theme" 644 "" "<plist"; then
+    ld_changed installed "iTerm2 Catppuccin theme"
   else
-    echo "  vim not found - skipping plugin installation (run :PluginInstall manually)"
-  fi
-else
-  echo "  Vundle already installed - skipping"
-fi
-
-# Neovim configuration (modern Lua-based setup)
-if [ -x "$(command -v nvim)" ]; then
-  echo "Setting up Neovim configuration..."
-
-  # Backup existing nvim config if it exists and is not a symlink
-  if [ -d "$HOME/.config/nvim" ] && [ ! -L "$HOME/.config/nvim" ]; then
-    echo "Backing up existing Neovim config to ~/.config/nvim.backup"
-    mv $HOME/.config/nvim $HOME/.config/nvim.backup
+    ld_fail "could not download iTerm2 theme"
   fi
 
-  mkdir -p $HOME/.config
-  ln -sf $DOTFILES_DIR/vim-config/nvim $HOME/.config/nvim
-  echo "  Neovim configuration symlinked. Plugins will auto-install on first launch."
-  echo "  After launching nvim, run: :Mason to install LSP servers"
-else
-  echo "Neovim not installed - skipping Neovim configuration."
-  echo "  Install with: brew install neovim (macOS) or apt install neovim (Linux)"
-fi
+  if command -v fzf >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
+    if ! grep -q fzf "$HOME/.zshrc" 2>/dev/null && ! grep -q fzf "$HOME/.bashrc" 2>/dev/null; then
+      "$(brew --prefix)/opt/fzf/install" --key-bindings --completion --no-update-rc || ld_fail "fzf install failed"
+    fi
+  fi
+}
+
+provision_linux() {
+  local script="$DOTFILES_DIR/linux/linux-install.sh"
+  [ -r "$script" ] || { ld_skip "linux-install.sh not found"; return 0; }
+  if [ "$LD_INTERACTIVE" = 1 ]; then
+    bash "$script" || ld_fail "linux-install.sh reported failures"
+  else
+    ld_skip "Linux packages (interactive only)"
+  fi
+}
+
+# Read-only report of what provisioning would add
+provision_status() {
+  local item
+  echo "Provisioning (not changed):"
+  for item in "$DOTFILES_DIR/vim-config/.vimrc" "$DOTFILES_DIR/config/bat/themes/themes" \
+    "$DOTFILES_DIR/bin/fasd" "$HOME/.tmux/plugins/tpm"; do
+    [ -e "$item" ] || ld_say missing "$item"
+  done
+}
 
 # ============================================
-# Done
+# Config deployment
 # ============================================
 
-echo ""
-echo "================================"
-echo "Deployment Complete!"
-echo "================================"
-echo ""
-echo "Next steps:"
-echo "  1. Restart your shell or run: source ~/.zshrc (or ~/.bashrc)"
-echo "  2. If using tmux, press prefix+I to install tmux plugins"
-echo "  3. If using Neovim, run :Mason to install LSP servers"
+set_credential_helper() { git config --file "$1" credential.helper osxkeychain; }
 
-if [ "$(uname)" = "Darwin" ]; then
-  if [ -f "$DOTFILES_DIR/config/iterm/catppuccin-mocha.itermcolors" ]; then
-    echo ""
-    echo "To apply Catppuccin theme to iTerm2:"
-    echo "  1. Open iTerm2 → Preferences (Cmd+,)"
-    echo "  2. Go to Profiles → Colors"
-    echo "  3. Click 'Color Presets' dropdown → Import"
-    echo "  4. Select: ~/dotfiles/config/iterm/catppuccin-mocha.itermcolors"
-    echo "  5. Choose 'Catppuccin Mocha' from the Color Presets dropdown"
-    echo ""
-    echo "Catppuccin theme is now applied to:"
-    echo "  ✓ Powerlevel10k prompt (automatic)"
-    echo "  ✓ bat syntax highlighting (automatic)"
-    echo "  ✓ fzf fuzzy finder (automatic)"
-    echo "  ✓ tmux status line (automatic)"
+# Runs on a staged settings.json: the script writes $COPILOT_HOME/settings.json
+set_agent_models() {
+  local out status=0
+  out="$(COPILOT_HOME="$(dirname "$1")" python3 "$DOTFILES_DIR/bin/copilot-agent-models" 2>&1)" || status=1
+  printf '%s\n' "$out" | grep -v '^Updated '
+  return "$status"
+}
+
+deploy_config() {
+  local line quoted rc helper agents settings out
+  echo "Shell RC files:"
+  printf -v quoted '%q' "$DOTFILES_DIR/$SHELLRC_FILE"
+  line="[[ -r $quoted ]] && source $quoted"
+  for rc in "$HOME/.bashrc" "$HOME/.zshrc"; do
+    ld_rc_line "$rc" "$line"
+  done
+
+  echo "Links:"
+  dotfiles_links "$DOTFILES_DIR" "$CATPPUCCIN_VARIANT"
+
+  echo "Settings:"
+  # Apple Keychain for HTTPS git credentials (overrides the cache helper in gitconfig)
+  if [ "$(uname)" = Darwin ]; then
+    helper="$(git config --file "$HOME/.gitconfig.local" --get credential.helper 2>/dev/null)"
+    if [ "$helper" = osxkeychain ]; then
+      ld_ok
+    elif [ "$LD_MODE" != apply ] && [ ! -L "$HOME/.gitconfig.local" ]; then
+      ld_changed "would edit" "$HOME/.gitconfig.local (credential.helper)"
+    else
+      ld_edit "$HOME/.gitconfig.local" set_credential_helper || ld_fail "cannot set credential.helper"
+    fi
   fi
+
+  # Copilot ignores Claude model aliases in agent frontmatter; map them in its settings
+  agents="$DOTFILES_DIR/bin/copilot-agent-models"
+  if [ -f "$agents" ] && command -v python3 >/dev/null 2>&1; then
+    settings="${COPILOT_HOME:-$HOME/.copilot}/settings.json"
+    if [ "$LD_MODE" != apply ]; then
+      if ! out="$(python3 "$agents" --dry-run 2>&1)"; then
+        ld_skip "copilot-agent-models failed"
+      elif [[ "$out" != *"Dry run, nothing written"* ]]; then
+        ld_ok
+      elif [ -L "$settings" ]; then
+        ld_skip "$settings is a symlink, not edited (change it by hand)"
+      else
+        ld_changed "would edit" "$settings (agent models)"
+      fi
+    else
+      ld_edit "$settings" set_agent_models || ld_skip "copilot-agent-models failed (non-fatal)"
+    fi
+  fi
+
+  # Global git hooks come from gitconfig core.hooksPath; drop any legacy repo-local override
+  ld_git_unset "$DOTFILES_DIR" core.hooksPath
+
+  if [ "$LD_MODE" = apply ] && command -v bat >/dev/null 2>&1; then
+    bat cache --build >/dev/null 2>&1 || ld_skip "bat cache --build failed"
+  fi
+}
+
+# ============================================
+# Provisioning: after config deployment
+# ============================================
+
+provision_post() {
+  local entry agent agent_dir vim_dir="$DOTFILES_DIR/vim-config/.vim"
+  local vundle="$vim_dir/bundle/Vundle.vim"
+
+  # herdr SessionStart hooks edit each agent's settings.json (outside dotfiles); never fatal
+  if command -v herdr >/dev/null 2>&1; then
+    for entry in "claude:${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "copilot:${COPILOT_HOME:-$HOME/.copilot}"; do
+      agent="${entry%%:*}"
+      agent_dir="${entry#*:}"
+      [ -d "$agent_dir" ] || continue
+      if herdr integration status 2>/dev/null | grep -q "^$agent: current"; then
+        ld_ok
+      else
+        herdr integration install "$agent" || ld_skip "herdr integration for $agent failed"
+      fi
+    done
+  fi
+
+  if [ -d "$vim_dir" ]; then
+    # vim reads the config in HOME: only run it against ours
+    if ! { [ "$HOME/.vim" -ef "$vim_dir" ] && [ "$HOME/.vimrc" -ef "$DOTFILES_DIR/vim-config/.vimrc" ]; }; then
+      ld_skip "vim plugins: vim config is not deployed (run deploy.sh --apply first)"
+    elif [ -d "$vundle" ]; then
+      ld_ok
+    else
+      git_tool Vundle "$vundle" https://github.com/VundleVim/Vundle.vim.git
+      if [ -d "$vundle" ] && command -v vim >/dev/null 2>&1 && [ "$LD_INTERACTIVE" = 1 ]; then
+        vim +PluginInstall +qall || ld_fail "vim PluginInstall failed"
+      else
+        ld_skip "vim plugins: run :PluginInstall manually"
+      fi
+    fi
+  fi
+}
+
+if [ "$provision" = 1 ] && [ "$LD_MODE" = apply ]; then
+  provision_tools
+  case "$(uname)" in
+    Darwin) provision_macos ;;
+    Linux) provision_linux ;;
+  esac
 fi
 
-echo ""
-echo "The script is idempotent - you can safely run it again to update."
-echo ""
+if [ -n "$plan" ]; then
+  [ "$provision" = 0 ] || provision_status
+  deploy_config
+elif [ "$apply" = 1 ]; then
+  deploy_config
+fi
+
+if [ "$provision" = 1 ] && [ "$LD_MODE" = apply ]; then
+  echo "Post-deployment tools:"
+  provision_post
+fi
+
+ld_summary
+
+status=0
+[ "$LD_FAILED" -eq 0 ] && [ "$LD_CONFLICTS" -eq 0 ] || status=1
+[ "$plan" = check ] && [ "$LD_CHANGED" -gt 0 ] && status=1
+
+if [ "$LD_MODE" = apply ]; then
+  if [ "$status" -eq 0 ]; then
+    echo "Deployment complete. Restart your shell; in tmux press prefix+I, in Neovim run :Mason."
+  else
+    echo "Deployment finished with problems (see FAIL/conflict lines above)."
+  fi
+fi
+exit "$status"

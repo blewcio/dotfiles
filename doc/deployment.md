@@ -2,20 +2,30 @@
 
 ## `./deploy.sh` (primary)
 
-Idempotent: every step checks before acting, so it can be re-run safely. Run from anywhere; `DOTFILES_DIR` is `~/dotfiles`. `CATPPUCCIN_VARIANT=mocha` selects theme files.
+Idempotent and Bash 3.2 compatible. `DOTFILES_DIR` defaults to `~/dotfiles`; `CATPPUCCIN_VARIANT=mocha` selects theme files. The logic lives in `lib/`: `links.sh` (backup/restore engine), `manifest.sh` (the list of links), `provision.sh` (downloads, submodules, prompts).
 
-Sections in order:
+| Command | Does |
+| --- | --- |
+| `./deploy.sh` | Interactive: provision, then deploy config |
+| `./deploy.sh --apply` | Deploy config only; no installs or downloads |
+| `./deploy.sh --provision` | Submodules, tools and packages only |
+| `./deploy.sh --check` | Read-only; exit 1 if anything is pending or conflicting |
+| `./deploy.sh --dry-run` | Read-only preview |
+| `--non-interactive` | Never prompt; alone it means `--apply` |
+| `--replace-dir PATH` | With `--apply` (or a preview): approve moving a real directory into the backup (repeatable) |
+| `./deploy.sh --restore ID [--apply]` | Preview a restore; apply after confirmation or with `--apply` |
 
-1. **Submodules.** Initialises `private` (skipped quietly if inaccessible), `vim-config`, and the four Catppuccin theme submodules (`config/{bat,btop,delta,yazi}/themes`).
-2. **Shell plugin managers.** Antidote (zsh), ble.sh (Linux + bash only, needs `gawk`).
-3. **RC files.** Appends `source ~/dotfiles/shellrc.sh` to `~/.bashrc` / `~/.zshrc` if they exist and don't already mention `shellrc.sh`.
-4. **Extras.** Optional Python packages for visidata (`xlrd`, `openpyxl`), vendored `bin/fasd` download (pinned to commit `d41c4b0470abb8528132a7e1a6d5055403e6cbfe` and verified with SHA-256), tmux plugin manager (TPM).
-5. **macOS.** Optional `mac/mac-install.sh`, iTerm2 shell integration, Catppuccin iTerm colours download, fzf key bindings, and `~/.gitconfig.local` `credential.helper = osxkeychain`.
-6. **Linux.** Runs `linux/linux-install.sh`.
-7. **Symlinks** (table below), then `bin/link-skills`, `bin/copilot-agent-models`, and clears any legacy repo-local `core.hooksPath` override so global `config/git/hooks` (which chains into `.githooks/`) runs everywhere.
-8. **Vim/Neovim.** Symlinks `vim-config` to `~/.vimrc`, `~/.vim`, `~/.config/nvim` (existing non-symlink nvim config is moved to `~/.config/nvim.backup`), installs Vundle and plugins.
+Any failed required step or conflict gives a nonzero exit.
 
-Prompts (`read -p`) gate the optional installs.
+**Config deployment:** creates `~/.bashrc` / `~/.zshrc` if missing and adds the line loading `shellrc.sh`; creates the links below (including `bin/link-skills`' skills); sets `credential.helper = osxkeychain` in `~/.gitconfig.local` (macOS); runs `bin/copilot-agent-models`; clears a legacy repo-local `core.hooksPath`; rebuilds the bat cache.
+
+**Provisioning:** submodules at their recorded revisions ([submodules.md](submodules.md)), Antidote, ble.sh (Linux + bash, needs `gawk`), visidata Python packages, `bin/fasd` (pinned commit, SHA-256 verified), TPM, then `mac/mac-install.sh`, iTerm2 integration and colours, fzf bindings or `linux/linux-install.sh`, then herdr integrations and Vundle (only once the Vim config is deployed). Downloads go to a unique temp dir and replace the destination only when complete; installers are never piped into a shell. Only fasd has a published checksum; the others rely on HTTPS and a content check. Without prompts, packages are not installed.
+
+## Backups and restore
+
+Nothing is overwritten without a copy; if the backup or its manifest cannot be written, the target is left untouched. Symlinked settings files (`~/.gitconfig.local`, Copilot `settings.json`) are reported and not edited. Each run that changes something writes `${XDG_STATE_HOME:-~/.local/state}/dotfiles/backups/<ID>/` (mode 700): a `manifest` plus saved `files/`. The ID is printed at the end. Covered: replaced files and symlinks, approved directories, pruned skill links, rc and settings edits. A correct link is left alone; a real directory is a conflict unless approved (interactive prompt or `--replace-dir`), and nothing is linked inside it.
+
+`--restore ID` undoes that run, newest change first. Anything changed since deployment is left untouched and reported as a conflict (e.g. a `settings.json` rewritten by Copilot); its original stays in the backup. Provisioning (installs, submodules) is not restored. Old backups are never deleted automatically.
 
 ## Symlink map
 
@@ -38,21 +48,32 @@ Prompts (`read -p`) gate the optional installs.
 | `config/zsh/zsh_plugins.txt` | `~/.zsh_plugins.txt` |
 | `ai/CLAUDE.md` | `~/.claude/CLAUDE.md`, `~/.config/opencode/AGENTS.md`, `~/.copilot/copilot-instructions.md` |
 | `ai/agents` | `~/.claude/agents`, `~/.copilot/agents` |
-| `config/claude_desktop/claude_desktop_config.json` | macOS: `~/Library/Application Support/Claude/`; Linux: `~/.config/Claude/` |
+| `config/claude_desktop/claude_desktop_config.json` | macOS: `~/Library/Application Support/Claude/`; Linux: `~/.config/claude/` |
+| `config/topgrade/topgrade.toml` | `~/.config/topgrade.toml` |
+| `vim-config/.vimrc`, `.vim`, `nvim` | `~/.vimrc`, `~/.vim`, `~/.config/nvim` (nvim only if installed) |
 | `config/opencode/opencode.json` | `~/.config/opencode/` |
 | skills | `bin/link-skills` (see [ai-integration.md](ai-integration.md)) |
 
-**herdr integrations:** if `herdr` is installed, `deploy.sh` runs `herdr integration install claude|copilot` (SessionStart hooks that let herdr resume sessions). These edit each agent's own `settings.json`, outside the repo; failures never abort the deploy.
+**herdr integrations:** if `herdr` is installed, provisioning (not `--apply`) runs `herdr integration install claude|copilot` (SessionStart hooks that let herdr resume sessions). These edit each agent's own `settings.json`, outside the repo; failures never abort the deploy.
 
 ## Adding a new config file
 
 1. Put it in `config/<app>/`.
-2. Add an `mkdir -p` + `ln -sf` line to the symlink section of `deploy.sh` (idempotent).
+2. Add an `ld_link` line to `dotfiles_links` in `lib/manifest.sh`.
 3. Document it in [config-apps.md](config-apps.md).
 
 ## `./update.sh`
 
-Updates everything `deploy.sh` installed: submodules (`submodule update --remote --merge`, including `vim-config`, then rebuilds the bat cache), plugin managers and their plugins (Antidote, ble.sh, TPM, Vundle), `bin/link-skills` + `bin/copilot-agent-models`, and on macOS the iTerm2 shell integration and Catppuccin colours. Idempotent. It sets an `UPDATES_PERFORMED` flag for the summary. It ends by asking whether to update Homebrew/APT; `--no-packages` skips that section (topgrade calls it this way, see the `topgrade/` row in [config-apps.md](config-apps.md)).
+Updates what `deploy.sh` installed: submodules to their recorded revisions (then the bat cache), Antidote plugins (through `zsh`, so it works from Bash), ble.sh, TPM and Vundle (`git pull --ff-only`), Neovim plugins, visidata packages and on macOS the iTerm2 shell integration. Exits 1 if anything failed.
+
+| Flag | Does |
+| --- | --- |
+| `--remote-public` | Fast-forward `vim-config` and theme submodules to upstream; refresh the iTerm2 colours |
+| `--remote-private` | Fast-forward `private` |
+| `--no-packages` | Skip Homebrew/APT (topgrade calls it this way, see [config-apps.md](config-apps.md)) |
+| `--non-interactive` | Never prompt; package upgrades are skipped |
+
+Homebrew/APT cleanup runs only after a successful upgrade.
 
 ## Setting up a new machine
 

@@ -70,6 +70,8 @@ cd ~/dotfiles
 ./deploy.sh
 ```
 
+Preview with `./deploy.sh --dry-run`; `--apply` deploys config without installing anything. Replaced files are backed up and restorable with `./deploy.sh --restore ID` (see [doc/deployment.md](doc/deployment.md)).
+
 The deploy script will:
 - Initialize git submodules (including private configs if accessible)
 - Install shell plugin managers (Antidote, ble.sh)
@@ -216,12 +218,12 @@ reload
 
 **Application configs:**
 1. Place in `config/<app-name>/`
-2. Add symlink command to `deploy.sh`
+2. Add an `ld_link` line to `lib/manifest.sh`
 3. Run `./deploy.sh` to deploy
 
 **Packages:**
 - macOS: Add to `mac/Brewfile`, run `brew bundle --file=mac/Brewfile`
-- Linux: Add to package list in `deploy.sh`
+- Linux: Add to the package list in `linux/debian-packages.sh`
 
 ## Post-Installation
 

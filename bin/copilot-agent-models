@@ -65,7 +65,7 @@ def main():
     if not shutil.which("copilot"):
         print("copilot-agent-models: Copilot CLI not installed, skipping")
         return
-    home = Path(os.environ.get("COPILOT_HOME", Path.home() / ".copilot"))
+    home = Path(os.environ.get("COPILOT_HOME") or Path.home() / ".copilot")
     settings_file = home / "settings.json"
     settings = json.loads(settings_file.read_text()) if settings_file.is_file() else {}
 

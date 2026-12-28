@@ -8,7 +8,7 @@
 | `ai/agents/` (whole directory) | `~/.claude/agents`, `~/.copilot/agents` |
 | `ai/skills/<name>/` (each dir) | `~/.claude/skills/<name>`; `~/.config/opencode/skills` and `~/.copilot/skills` point at the same directory |
 | `private/ai/skills/<name>/` | merged into the same `~/.claude/skills/` |
-| `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/Library/Application Support/Claude/` (macOS) or `~/.config/Claude/` (Linux) |
+| `config/opencode/opencode.json`, `config/claude_desktop/claude_desktop_config.json` | `~/.config/opencode/`, `~/Library/Application Support/Claude/` (macOS) or `~/.config/claude/` (Linux) |
 
 The repo's own `CLAUDE.md` (project guide) and `ai/CLAUDE.md` (global) are different files; edit the right one.
 
@@ -19,12 +19,12 @@ Machine-specific instructions stay out of the repo: `ai/CLAUDE.md` ends with an 
 Needed as a separate script because skills merge from two sources (tracked `ai/skills`, private `private/ai/skills`) per item. It:
 
 - replaces a whole-directory `~/.claude/skills` symlink with a real directory;
-- points the OpenCode and Copilot skills dirs at it (`ln -sfn`);
+- points the OpenCode and Copilot skills dirs at it (a real directory there is a conflict);
 - prunes its own links (into `~/dotfiles`) whose target lost its `SKILL.md`; foreign entries such as `.trash` or `synced` are left alone;
 - warns about dirs without `SKILL.md` (skills must be flat: `ai/skills/<name>/SKILL.md`) and about a frontmatter `name:` that differs from the dir name;
-- per skill: `[ok]` if already linked, `[update]` if the link points elsewhere, `[skip]` if a real directory exists (never overwritten), `[linked]` for new ones.
+- per skill: silent if already linked, `[replaced]` if the link pointed elsewhere (backed up, restorable with `deploy.sh --restore ID`), `[skip]` if a real directory exists (never overwritten), `[linked]` for new ones.
 
-Run it manually after adding a skill; no full `deploy.sh` needed.
+`--check` / `--dry-run` only report. Run it manually after adding a skill; no full `deploy.sh` needed.
 
 ## Skills and conventions
 
@@ -60,7 +60,7 @@ Worktree-native 3-agent system (`spec-architect`, `software-developer`, `qa-veri
 - Subagents cannot talk to Bob directly: an agent that needs answers (e.g. `spec-architect`) returns its questions, the main session asks and calls it again. Skeleton: `ai/skills/ai-create/templates/agent.md`.
 - `skills:` (YAML list) preloads the **full** skill content at agent start, so list only the core procedure. Without it, an agent loads skills on demand only if `Skill` is in its `tools`. Skills with `disable-model-invocation: true` cannot be preloaded. Also name the skills in the body for CLIs that ignore `skills:`.
 - `disallowedTools:` (applied before `tools`) is the clearer choice for "everything except Write/Edit".
-- `model:` uses Claude Code aliases (`opus`, `sonnet`, `haiku`); `copilot-model:` accepts any alias in `MODEL_MAP` (`opus` → `claude-opus-5.6`, `sonnet` → `claude-sonnet-5.6`, `haiku` → `claude-haiku-5.5`, `fable` → `claude-fable-5.2`, `codex` → `gpt-5.3-codex`). `bin/copilot-agent-models` (run by `deploy.sh` and `update.sh`) syncs `~/.copilot/settings.json` (`subagents.agents.<name>.model`) and automatically prunes deleted custom agents while preserving Copilot built-ins (`explore`, `general-purpose`). Close Copilot sessions before running it so Copilot doesn't overwrite `settings.json` on exit. `ai-lint` warns when an agent's `model:` or `copilot-model:` has no `MODEL_MAP` entry. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
+- `model:` uses Claude Code aliases (`opus`, `sonnet`, `haiku`); `copilot-model:` accepts any alias in `MODEL_MAP` (`opus` → `claude-opus-5.6`, `sonnet` → `claude-sonnet-5.6`, `haiku` → `claude-haiku-5.5`, `fable` → `claude-fable-5.2`, `codex` → `gpt-5.3-codex`). `bin/copilot-agent-models` (run by `deploy.sh`) syncs `~/.copilot/settings.json` (`subagents.agents.<name>.model`) and automatically prunes deleted custom agents while preserving Copilot built-ins (`explore`, `general-purpose`). Close Copilot sessions before running it so Copilot doesn't overwrite `settings.json` on exit. `ai-lint` warns when an agent's `model:` or `copilot-model:` has no `MODEL_MAP` entry. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
 
 ## herdr
 

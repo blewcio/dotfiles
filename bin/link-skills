@@ -2,110 +2,32 @@
 # Link agent skills from tracked and private sources into ~/.claude/skills/.
 # Works for Claude Code (~/.claude/skills/), OpenCode (~/.config/opencode/skills/)
 # and Copilot CLI (~/.copilot/skills/), which all point at the same directory.
-# Run manually to pick up new or removed skills, or called automatically by deploy.sh.
+# Run manually to pick up new or removed skills; deploy.sh does the same.
+# Replaced or pruned links are backed up (undo with deploy.sh --restore ID).
+#
+# Usage: link-skills [--check | --dry-run]
 
-set -euo pipefail
+set -uo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SKILLS_TARGET="$HOME/.claude/skills"
 
-# ── Replace whole-directory symlink with a real directory ──────────────────────
-if [ -L "$SKILLS_TARGET" ]; then
-    echo "Replacing directory symlink at $SKILLS_TARGET with a real directory..."
-    rm "$SKILLS_TARGET"
-fi
-mkdir -p "$SKILLS_TARGET"
+# shellcheck source=../lib/links.sh
+. "$DOTFILES_DIR/lib/links.sh"
+# shellcheck source=../lib/manifest.sh
+. "$DOTFILES_DIR/lib/manifest.sh"
 
-# ── Point ~/.config/opencode/skills/ at the same real directory ────────────────
-# Use -n to avoid ln placing a new symlink *inside* an existing dir-symlink
-mkdir -p "$HOME/.config/opencode"
-ln -sfn "$SKILLS_TARGET" "$HOME/.config/opencode/skills"
+check=0
+case "${1:-}" in
+    "") ;;
+    --check) LD_MODE=plan check=1 ;;
+    --dry-run) LD_MODE=plan ;;
+    *) echo "Usage: link-skills [--check | --dry-run]" >&2; exit 2 ;;
+esac
+LD_INTERACTIVE=0
 
-# ── Same for GitHub Copilot CLI (~/.copilot/skills/) ───────────────────────────
-mkdir -p "$HOME/.copilot"
-ln -sfn "$SKILLS_TARGET" "$HOME/.copilot/skills"
+echo "Linking skills into $HOME/.claude/skills ..."
+skills_links "$DOTFILES_DIR"
+ld_summary
 
-# ── Prune links we own that no longer point at a valid skill ───────────────────
-# Only symlinks into $DOTFILES_DIR are touched; foreign entries (.trash, synced,
-# hand-made dirs) are left alone. A skill dir must contain SKILL.md to be valid.
-prune_stale_links() {
-    local link dest
-    for link in "$SKILLS_TARGET"/*; do
-        [ -L "$link" ] || continue
-        dest="$(readlink "$link")"
-        case "$dest" in "$DOTFILES_DIR"/*) ;; *) continue ;; esac
-        if [ ! -f "${dest%/}/SKILL.md" ]; then
-            rm "$link"
-            echo "  [pruned] $(basename "$link")  (was: $dest)"
-        fi
-    done
-}
-
-# ── Read the `name:` value from a SKILL.md frontmatter ─────────────────────────
-frontmatter_name() {
-    awk 'NR==1 && $0!="---" {exit} NR>1 && $0=="---" {exit}
-         NR>1 && /^name:/ {sub(/^name:[[:space:]]*/, ""); gsub(/["'\'']/, ""); print; exit}' "$1"
-}
-
-# ── Symlink individual skills from a source directory ─────────────────────────
-# Skills must sit exactly one level deep (<source>/<name>/SKILL.md); agents only
-# discover that layout, so nested group dirs are reported instead of linked.
-link_skills_from() {
-    local source_dir="$1"
-    local label="$2"
-
-    [ -d "$source_dir" ] || { echo "  (missing: $source_dir)"; return 0; }
-
-    local found=0 skill_dir skill_name target current_link fm_name
-    for skill_dir in "$source_dir"/*/; do
-        [ -d "$skill_dir" ] || continue
-        skill_name="$(basename "$skill_dir")"
-        target="$SKILLS_TARGET/$skill_name"
-
-        if [ ! -f "$skill_dir/SKILL.md" ]; then
-            echo "  [warn]   $skill_name  (no SKILL.md; nested skills are not discovered, skipping)"
-            continue
-        fi
-        found=1
-
-        fm_name="$(frontmatter_name "$skill_dir/SKILL.md")"
-        if [ "$fm_name" != "$skill_name" ]; then
-            echo "  [warn]   $skill_name  (frontmatter name is '${fm_name:-<missing>}', must equal dir name)"
-        fi
-
-        if [ -L "$target" ]; then
-            current_link="$(readlink "$target")"
-            if [ "$current_link" = "$skill_dir" ]; then
-                echo "  [ok]     $skill_name  ($label)"
-                continue
-            fi
-            echo "  [update] $skill_name  ($label, was: $current_link)"
-            rm "$target"
-        elif [ -e "$target" ]; then
-            echo "  [skip]   $skill_name  (real directory exists, not overwriting)"
-            continue
-        fi
-
-        ln -sfn "$skill_dir" "$target"
-        echo "  [linked] $skill_name  ($label)"
-    done
-
-    [ "$found" -eq 0 ] && echo "  (no skills found in $source_dir)"
-    return 0
-}
-
-echo "Linking skills into $SKILLS_TARGET ..."
-echo ""
-echo "Pruning stale links:"
-prune_stale_links
-
-echo ""
-echo "Tracked skills (ai/skills/):"
-link_skills_from "$DOTFILES_DIR/ai/skills" "tracked"
-
-echo ""
-echo "Private skills (private/ai/skills/):"
-link_skills_from "$DOTFILES_DIR/private/ai/skills" "private"
-
-echo ""
-echo "Done. ~/.config/opencode/skills/ and ~/.copilot/skills/ -> $SKILLS_TARGET"
+[ "$LD_FAILED" -eq 0 ] && [ "$LD_CONFLICTS" -eq 0 ] || exit 1
+[ "$check" -eq 0 ] || [ "$LD_CHANGED" -eq 0 ]
