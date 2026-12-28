@@ -9,10 +9,12 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
    - Defines `is-macos`-style helpers and an internal conditional helper used by `zsh_plugins.txt`.
    - Adds `~/bin`, `~/sbin` and `~/dotfiles/bin` to `PATH` (only if absent).
    - Sets up Homebrew on macOS (`$HOME/.homebrew` primary, falling back to `/opt/homebrew` or `/usr/local`; see [platforms.md](platforms.md)).
-   - `_source_shell_dir <dir> [skip…]` sources every `*.sh` in `shell.d/` and in `private/shell.d/`. In zsh (detected via `$ZSH_VERSION`, not login `$SHELL`), `aliases.sh` and `func.sh` are skipped here and loaded **after** the plugins, because Oh-My-Zsh redefines some aliases (`ls`, `l`, `la`, `gco`, `glog`).
+   - `_source_shell_dir <dir> [skip…]` sources every `*.sh` in `shell.d/` and in `private/shell.d/` (empty or missing directories are fine). In zsh (detected via `$ZSH_VERSION`, not login `$SHELL`), `aliases.sh` and `func.sh` are skipped here and loaded **after** the plugins, because Oh-My-Zsh redefines some aliases (`ls`, `l`, `la`, `gco`, `glog`).
    - Tracks `SSH_DEPTH` and auto-attaches to tmux on the first SSH hop (known limitation: env vars are not forwarded over real SSH hops, see the TODO in the file).
    - Shows `fastfetch` once per shell outside `tmux` and `herdr` (guarded by `SHELLRC_LOADED`, `TMUX`, and `HERDR_ENV`).
-   - zsh section (`$ZSH_VERSION`), bash section (`$BASH_VERSION`), then shared tool init: `zoxide`, `fasd`+`fzf` wrappers, `thefuck`. Each init is guarded by an `*_INITIALIZED` variable so re-sourcing (`reload`) is safe.
+   - zsh section (`$ZSH_VERSION`), bash section (`$BASH_VERSION`), then shared tool init: `zoxide`, `fasd`+`fzf` wrappers. Init guards are shell-local `_DOTFILES_*_INIT` variables, **not exported**, so re-sourcing is safe and child shells still set up their own hooks.
+   - Drops duplicate `PATH` entries at the end; `CDPATH` is extended only if needed (`shell.d/exports.sh`).
+   - The p10k instant prompt stays after the tmux auto-attach, `fastfetch` and `private/shell.d`, any of which may use the terminal (as may `synology.sh`); don't move it above them.
 2. **Modular configs: `shell.d/`**, shell-agnostic modules (table below).
 3. **Application configs: `config/<app>/`** (see [config-apps.md](config-apps.md)).
 
@@ -38,13 +40,14 @@ Adding a function or alias: put it in the right file with a description comment;
 
 - **Plugin manager: Antidote**, plugin list in `config/zsh/zsh_plugins.txt` (symlinked to `~/.zsh_plugins.txt`). Includes zsh-abbr, Oh-My-Zsh libs via `use-omz`, `ez-compinit`, `zsh-completions`, autosuggestions, syntax highlighting (catppuccin fsh theme copied into place), `fzf-tab`.
 - **Prompt:** Powerlevel10k, config `config/p10k/p10k-catppuccin.zsh`. `POWERLEVEL9K_INSTANT_PROMPT=quiet` and `DIRENV_LOG_FORMAT=` must be set **before** the instant-prompt block.
-- **FZF theme:** `config/zsh/catppuccin-fzf.zsh` is sourced directly (no symlink) and must load before fzf initialises.
+- **FZF options:** set only in `shell.d/exports.sh` (layout, binds, Catppuccin colors; zsh adds `--multi` and `selected-bg`). `fzf-tab` does not read `FZF_DEFAULT_OPTS` by default.
 - **Key bindings:** `_bind_plugin_keys` binds custom and plugin keys after plugins load and again when `_toggle_vi_mode` (C-x C-v) switches emacs/vi keymaps. Alt-`-` runs `cd -`.
 - iTerm2 shell integration (`~/.iterm2_shell_integration.zsh`) and `direnv` are initialised if present.
 
 ## bash specifics
 
-- **ble.sh** (Bash Line Editor, `~/.local/share/blesh/`) provides autosuggestions and syntax highlighting; initialised early in the bash section (guard `BLESH_INITIALIZED`). Installed by `deploy.sh` only on Linux with bash.
+- **ble.sh** (Bash Line Editor, `~/.local/share/blesh/`) provides autosuggestions and syntax highlighting; initialised early in the bash section (guard `_DOTFILES_BLESH_INIT`). Installed by `deploy.sh` only on Linux with bash.
+- **History:** the prompt hook appends immediately and imports new entries with `history -a; history -n`. Live sharing is best-effort when shells write concurrently; the hook never clears the in-memory history.
 - `bash-completion` and fzf (`~/.fzf.bash` or `fzf --bash`) are loaded; `j` and `v` have `fasd` fallbacks when fzf is missing.
 
 ## Shared tool integrations
@@ -54,6 +57,8 @@ Adding a function or alias: put it in the right file with a description comment;
   - `o`: open a recent file with the default app
   - `j`: jump to a recent directory
   - `jf`: jump to the directory containing a recent file
+  - Cancelling the fzf picker does nothing. With no match, `v`/`o` pass the arguments through (e.g. a new file).
+- **Clipboard:** `bin/clip-copy` (pbcopy, wl-copy, xclip or xsel) backs Ctrl-Y in the fzf history search and `fif`.
 - **zoxide** initialised once; `tmux-sessionizer` ranks directories with it.
 - `rm` is aliased to `copy_to_trash`; the real one stays reachable as `del`.
 

@@ -337,7 +337,6 @@ fi
 
 # Antidote plugin configuration
 ln -sf $DOTFILES_DIR/config/zsh/zsh_plugins.txt ~/.zsh_plugins.txt
-# Note: catppuccin-fzf.zsh is sourced directly from config/zsh/, no symlink needed
 
 # Claude Code and Desktop use different config directories
 mkdir -p ~/.claude

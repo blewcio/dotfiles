@@ -7,7 +7,7 @@ One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployme
 | `git/` | `gitconfig`, `gitignore_global`, `hooks/` | `git-delta` pager (side-by-side, `navigate`, Catppuccin feature via an `include` of `~/.config/delta/themes/catppuccin.gitconfig`), `merge.conflictstyle = diff3`, safe `credential.helper = cache --timeout=28800` default (macOS uses `osxkeychain` via `~/.gitconfig.local`), optional `[include]` for `~/dotfiles/private/git/gitconfig` and `~/.gitconfig.local`, global `core.hooksPath = ~/dotfiles/config/git/hooks` (`pre-commit` secret blocker + `commit-msg` AI-trailer stripper, both chaining into repo-local `.githooks/`) |
 | `tmux/` | `tmux.conf`, `sessions/` | See below |
 | `herdr/` | `config.toml` | herdr terminal multiplexer for agents; keys in [keys_herdr.md](keys_herdr.md); session helpers `hp`/`hw`/`hs` in `shell.d/func.sh` |
-| `zsh/` | `zsh_plugins.txt`, `catppuccin-fzf.zsh` | Antidote plugin list; fzf theme sourced directly by `shellrc.sh` |
+| `zsh/` | `zsh_plugins.txt` | Antidote plugin list (fzf options live in `shell.d/exports.sh`) |
 | `p10k/` | `p10k-catppuccin.zsh` | Powerlevel10k prompt |
 | `bat/`, `btop/`, `delta/`, `yazi/` | CLI tools | Each has a `themes/` submodule (Catppuccin) linked by `deploy.sh`; variant is `CATPPUCCIN_VARIANT` (mocha) |
 | `fd/`, `ripgrep/` | ignore lists | `ripgrep/ignore` becomes `~/.ignore` |

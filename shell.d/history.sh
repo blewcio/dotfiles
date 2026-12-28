@@ -5,7 +5,7 @@
 HISTSIZE=100000          # Number of commands to keep in memory
 SAVEHIST=100000          # Number of commands to save to file
 
-if [[ "$SHELL" == *"zsh" ]] || [[ -n "$ZSH_VERSION" ]]; then
+if [ -n "${ZSH_VERSION:-}" ]; then
   # ZSH History Configuration
   HISTFILE="$HOME/.zsh_history"
 
@@ -22,7 +22,7 @@ if [[ "$SHELL" == *"zsh" ]] || [[ -n "$ZSH_VERSION" ]]; then
   setopt INC_APPEND_HISTORY        # Write immediately, not on exit
   setopt APPEND_HISTORY            # Append to history file
 
-elif [[ "$SHELL" == *"bash" ]] || [[ "$SHELL" == *"/sh" ]] || [[ -n "$BASH_VERSION" ]]; then
+elif [ -n "${BASH_VERSION:-}" ]; then
   # BASH History Configuration
   HISTFILE="$HOME/.bash_history"
   HISTFILESIZE=100000     # Max size of history file
@@ -37,8 +37,11 @@ elif [[ "$SHELL" == *"bash" ]] || [[ "$SHELL" == *"/sh" ]] || [[ -n "$BASH_VERSI
   shopt -s cmdhist
 
   # Immediately write to history file after each command
-  # This is crucial for surviving connection drops
-  PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -c; history -r"
+  # Import new entries incrementally rather than clearing and rereading 100k lines.
+  case "${PROMPT_COMMAND[*]:-}" in
+    *"history -a"*) ;;
+    *) PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}history -a; history -n" ;;
+  esac
 
   # Enable extended globbing (useful for history expansion)
   shopt -s extglob 2>/dev/null

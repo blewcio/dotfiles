@@ -1,5 +1,5 @@
-# Different bind commands for sh
-if [[ "$SHELL" == *"/sh" ]] || [[ "$SHELL" == *"bash" ]]; then
+# Different bind commands per running shell (not the login shell in $SHELL)
+if [ -n "${BASH_VERSION:-}" ]; then
 
   # Disable bell sound on terminal (must use bind command for readline)
   bind 'set bell-style none'
@@ -27,7 +27,7 @@ if [[ "$SHELL" == *"/sh" ]] || [[ "$SHELL" == *"bash" ]]; then
   bind '"\ek": kill-line' # Rebind kill-line (as K i used for tmux movement)
 
 # Different bind commands for zsh
-else
+elif [ -n "${ZSH_VERSION:-}" ]; then
 
   # Disable bell sound on terminal
   unsetopt BEEP

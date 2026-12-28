@@ -195,6 +195,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | Script | Description |
 | --- | --- |
 | `ai-lint` | Lint the AI agent setup: skills, subagents and global instructions in ai/ |
+| `clip-copy` | Copy standard input to the system clipboard (pbcopy, wl-copy, xclip or xsel) |
 | `cmd-index` | Index own aliases, shell functions and bin/ scripts from their comments |
 | `copilot-agent-models` | Set Copilot CLI per-agent models from the model: field of the ai/agents files |
 | `docker-backup` | Back up a Docker container and its volumes into ~/docker_backups |

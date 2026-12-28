@@ -1,5 +1,7 @@
-# Make directories in $HOME accessible from everywhere
-export CDPATH=$CDPATH:.:$HOME
+# Make directories in $HOME accessible from everywhere (idempotent across re-source and child shells)
+case ":${CDPATH:-}:" in *:.:*) ;; *) CDPATH="${CDPATH:-}:." ;; esac
+case ":$CDPATH:" in *":$HOME:"*) ;; *) CDPATH="$CDPATH:$HOME" ;; esac
+export CDPATH
 
 # Ensure English is primary terminal language
 export LANG=en_US.UTF-8
@@ -18,26 +20,33 @@ export PYTHONIOENCODING='UTF-8';
 export _FASD_MAX=2000              # Max score before cleanup (default)
 export _FASD_IGNORE="fasd ls echo" # Commands to skip tracking
 
+# FZF options: the only place they are set. Global defaults: layout, keybindings and Catppuccin
+# Mocha colors (https://github.com/catppuccin/fzf). fzf-tab ignores these unless told otherwise.
+export FZF_DEFAULT_OPTS="
+  --height=40%
+  --layout=reverse
+  --border=rounded
+  --info=inline
+  --margin=1
+  --padding=1
+  --bind 'ctrl-/:toggle-preview'
+  --bind 'ctrl-a:select-all'
+  --bind 'ctrl-d:preview-page-down'
+  --bind 'ctrl-u:preview-page-up'
+  --color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8
+  --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc
+  --color=marker:#f5e0dc,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8
+  --color=border:#6c7086"
+
+# zsh additionally gets multi-select (selected-bg needs a recent fzf)
+if [ -n "${ZSH_VERSION:-}" ]; then
+  FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS
+  --color=selected-bg:#45475a
+  --multi"
+fi
+
 # Configure FZF
 if command -v fzf &>/dev/null; then
-
-  # Global FZF defaults - styling, layout, and keybindings
-  # Catppuccin Mocha theme colors
-  export FZF_DEFAULT_OPTS="
-    --height=40%
-    --layout=reverse
-    --border=rounded
-    --info=inline
-    --margin=1
-    --padding=1
-    --bind 'ctrl-/:toggle-preview'
-    --bind 'ctrl-a:select-all'
-    --bind 'ctrl-d:preview-page-down'
-    --bind 'ctrl-u:preview-page-up'
-    --color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8
-    --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc
-    --color=marker:#f5e0dc,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8
-    --color=border:#6c7086"
 
   # Replace filesearch with fd if installed
   # Uses --hidden to find dotfiles, --follow to traverse symlinks
@@ -54,10 +63,10 @@ if command -v fzf &>/dev/null; then
   fi
 
   # CTRL-/ to toggle small preview window to see the full command
-  # CTRL-Y to copy the command into clipboard using pbcopy
+  # CTRL-Y to copy the command into the clipboard (bin/clip-copy)
   export FZF_CTRL_R_OPTS="
   --preview 'echo {}' --preview-window up:3:hidden:wrap
-  --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
+  --bind 'ctrl-y:execute-silent(echo -n {2..} | clip-copy)+abort'
   --color header:italic
   --header 'Press CTRL-Y to copy command into clipboard'"
 

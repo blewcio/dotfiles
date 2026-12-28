@@ -42,13 +42,32 @@ _source_shell_dir() {
   local dir="$1"
   shift
   local skip=" $* "
+  local files
   if [ -d "$dir" ]; then
-    for shellfile in "$dir"/*.sh; do
+    # zsh aborts on a glob without matches unless (N) is given; eval hides (N) from bash
+    if [ -n "${ZSH_VERSION:-}" ]; then
+      eval 'files=("$dir"/*.sh(N))'
+    else
+      files=("$dir"/*.sh)
+    fi
+    for shellfile in "${files[@]}"; do
       case "$skip" in *" ${shellfile##*/} "*) continue ;; esac
       [ -r "$shellfile" ] && source "$shellfile"
     done
     unset shellfile
   fi
+}
+
+# Drop repeated PATH entries (brew shellenv and child shells add them again), keeping the first one
+_dedupe_path() {
+  local rest="$PATH:" result=":" entry
+  while [ -n "$rest" ]; do
+    entry="${rest%%:*}"
+    rest="${rest#*:}"
+    case "$result" in *":$entry:"*) ;; *) result="$result$entry:" ;; esac
+  done
+  result="${result#:}"
+  export PATH="${result%:}"
 }
 
 # In zsh, aliases.sh and func.sh are loaded after the plugins instead (see the zsh
@@ -71,7 +90,7 @@ export SSH_DEPTH=$((SSH_DEPTH + 1))
 
 # If a new remote session, start ssh as tmux (only on first SSH hop)
 if [ -n "$SSH_TTY" ] && [ -z "$TMUX" ] && [ -z "$TMUX_PANE" ] && [ "$SSH_DEPTH" -eq 1 ]; then
-  if [ -x "$(command -v $(type -P tmux))" ]; then
+  if command -v tmux >/dev/null 2>&1; then
     tmux attach-session -t ssh_tmux || tmux new-session -s ssh_tmux
   fi
 fi
@@ -108,11 +127,6 @@ if [ -n "${ZSH_VERSION:-}" ]; then
   ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=240'        # Gray color (240 = dark gray)
   ZSH_AUTOSUGGEST_STRATEGY=(history completion)   # Use both history and completion
 
-  # Load Catppuccin FZF theme (must be before fzf initialization)
-  catppuccin_fzf="${HOME}/dotfiles/config/zsh/catppuccin-fzf.zsh"
-  [[ -r "$catppuccin_fzf" ]] && source "$catppuccin_fzf"
-  unset catppuccin_fzf
-
   # Edit the current command line in $EDITOR (same as C-x C-e in bash)
   autoload -Uz edit-command-line
   zle -N edit-command-line
@@ -135,19 +149,22 @@ if [ -n "${ZSH_VERSION:-}" ]; then
   # Internal: bind the custom and plugin keys in the current main keymap; runs once after the plugins
   # and fzf are loaded, and again whenever _toggle_vi_mode switches keymaps
   _bind_plugin_keys() {
-    # Bind up/down arrows for zsh-history-substring-search
-    bindkey '^[[A' history-substring-search-up      # Up arrow
-    bindkey '^[[B' history-substring-search-down    # Down arrow
-    bindkey "$terminfo[kcuu1]" history-substring-search-up    # Up arrow (terminfo)
-    bindkey "$terminfo[kcud1]" history-substring-search-down  # Down arrow (terminfo)
+    # Plugin widgets are bound only if present, so the default keys keep working without them
+    if (( ${+widgets[history-substring-search-up]} )); then
+      # Bind up/down arrows for zsh-history-substring-search
+      bindkey '^[[A' history-substring-search-up      # Up arrow
+      bindkey '^[[B' history-substring-search-down    # Down arrow
+      [[ -n "${terminfo[kcuu1]}" ]] && bindkey "$terminfo[kcuu1]" history-substring-search-up    # Up arrow (terminfo)
+      [[ -n "${terminfo[kcud1]}" ]] && bindkey "$terminfo[kcud1]" history-substring-search-down  # Down arrow (terminfo)
 
-    # In vi mode (after C-x C-v), also bind k/j in command mode for history search
-    bindkey -M vicmd 'k' history-substring-search-up
-    bindkey -M vicmd 'j' history-substring-search-down
+      # In vi mode (after C-x C-v), also bind k/j in command mode for history search
+      bindkey -M vicmd 'k' history-substring-search-up
+      bindkey -M vicmd 'j' history-substring-search-down
+    fi
 
-    bindkey '^R' fzf-history-widget      # Ctrl-R: fzf history search
-    bindkey '^T' fzf-file-widget         # Ctrl-T: fzf file search
-    bindkey '^[c' fzf-cd-widget          # Alt-C: fzf directory search
+    (( ${+widgets[fzf-history-widget]} )) && bindkey '^R' fzf-history-widget  # Ctrl-R: fzf history search
+    (( ${+widgets[fzf-file-widget]} )) && bindkey '^T' fzf-file-widget        # Ctrl-T: fzf file search
+    (( ${+widgets[fzf-cd-widget]} )) && bindkey '^[c' fzf-cd-widget           # Alt-C: fzf directory search
     bindkey '^X^E' edit-command-line     # C-x C-e: edit command in $EDITOR (vim)
     bindkey '^X^V' _toggle_vi_mode       # C-x C-v: toggle vi key bindings on/off
     _bind_selection_keys
@@ -181,10 +198,17 @@ if [ -n "${ZSH_VERSION:-}" ]; then
       mkdir -p "$fsh_config_dir"
       # Copy all Catppuccin theme files if not present
       if [ ! -f "$fsh_config_dir/catppuccin-mocha.ini" ]; then
-        cp -n "${HOME}/.antidote/https-COLON--SLASH--SLASH-github.com-SLASH-catppuccin-SLASH-zsh-fsh/themes/"*.ini "$fsh_config_dir/" 2>/dev/null || true
+        # find rather than a glob: zsh aborts on an empty themes directory
+        command find "${HOME}/.antidote/https-COLON--SLASH--SLASH-github.com-SLASH-catppuccin-SLASH-zsh-fsh/themes" \
+          -name '*.ini' -exec cp -n {} "$fsh_config_dir/" \; 2>/dev/null || true
       fi
       # Activate Mocha theme (options: catppuccin-latte, catppuccin-frappe, catppuccin-macchiato, catppuccin-mocha)
-      fast-theme XDG:catppuccin-mocha 2>/dev/null || true
+      # fast-theme persists its choice and rewrites it on every call, so skip it when already active
+      local fsh_current="${FAST_WORK_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/fast-syntax-highlighting}/current_theme.zsh"
+      if [[ ! -r "$fsh_current" || "$(<$fsh_current)" != *catppuccin-mocha* ]]; then
+        fast-theme XDG:catppuccin-mocha 2>/dev/null || true
+      fi
+      unset fsh_current
     fi
 
     # Configure menuselect keymap (completion menu navigation)
@@ -271,20 +295,21 @@ if [ -n "${ZSH_VERSION:-}" ]; then
   bindkey '^S' history-incremental-search-forward  # Ctrl+S: forward history search
 
   # Initialize fasd (which I use bacause of file history and  v command)
-  if [[ -x "$(command -v fasd)" ]] && [ -z "$FASD_INITIALIZED" ]; then
+  # Init guards are shell-local (not exported): child shells must set up their own hooks
+  if [[ -x "$(command -v fasd)" ]] && [ -z "$_DOTFILES_FASD_INIT" ]; then
     eval "$(fasd --init posix-alias zsh-hook zsh-ccomp zsh-ccomp-install \
       zsh-wcomp zsh-wcomp-install)"
-    export FASD_INITIALIZED=1
+    _DOTFILES_FASD_INIT=1
   fi
 
   # Start fzf (only once)
-  if [ -f ~/.fzf.zsh ] && [ -z "$FZF_ZSH_INITIALIZED" ]; then
+  if [ -f ~/.fzf.zsh ] && [ -z "$_DOTFILES_FZF_INIT" ]; then
     source ~/.fzf.zsh
     if [ $? -eq 0 ]; then
       bindkey -r '^[I'
       # bindkey '^[i' fzf-file-widget
-      bindkey '^T' fzf-file-widget
-      export FZF_ZSH_INITIALIZED=1
+      (( ${+widgets[fzf-file-widget]} )) && bindkey '^T' fzf-file-widget
+      _DOTFILES_FZF_INIT=1
     fi
   fi
 
@@ -298,10 +323,10 @@ if [ -n "${BASH_VERSION:-}" ]; then
 
   # Initialize ble.sh (Bash Line Editor) for autosuggestions and syntax highlighting
   # Must be loaded early to properly intercept shell input
-  if [ -f ~/.local/share/blesh/ble.sh ] && [ -z "$BLESH_INITIALIZED" ]; then
+  if [ -f ~/.local/share/blesh/ble.sh ] && [ -z "$_DOTFILES_BLESH_INIT" ]; then
     # Load bash-completion if available (only once)
     source ~/.local/share/blesh/ble.sh
-    export BLESH_INITIALIZED=1
+    _DOTFILES_BLESH_INIT=1
     
     # Transient prompt appearance  after prompt
     bleopt prompt_ps1_transient=always
@@ -342,49 +367,54 @@ if [ -n "${BASH_VERSION:-}" ]; then
     blehook keymap_vi_load='ble-import vim-surround'
   fi
 
-  if [ -z "$BASH_COMPLETION_INITIALIZED" ]; then
+  if [ -z "$_DOTFILES_BASH_COMPLETION_INIT" ]; then
     # macOS (Homebrew)
     if command -v brew >/dev/null 2>&1; then
-      local brew_prefix=$(brew --prefix)
+      brew_prefix="${HOMEBREW_PREFIX:-$(brew --prefix)}"
       if [ -f "$brew_prefix/etc/profile.d/bash_completion.sh" ]; then
         source "$brew_prefix/etc/profile.d/bash_completion.sh"
-        export BASH_COMPLETION_INITIALIZED=1
+        _DOTFILES_BASH_COMPLETION_INIT=1
       fi
+      unset brew_prefix
     # Linux
     elif [ -f /usr/share/bash-completion/bash_completion ]; then
       source /usr/share/bash-completion/bash_completion
-      export BASH_COMPLETION_INITIALIZED=1
+      _DOTFILES_BASH_COMPLETION_INIT=1
     elif [ -f /etc/bash_completion ]; then
       source /etc/bash_completion
-      export BASH_COMPLETION_INITIALIZED=1
+      _DOTFILES_BASH_COMPLETION_INIT=1
     fi
   fi
 
   # FZF initialization (only once)
-  if [ -z "$FZF_BASH_INITIALIZED" ]; then
-    [ -f ~/.fzf.bash ] && source ~/.fzf.bash || eval "$(fzf --bash)"
-    export FZF_BASH_INITIALIZED=1
+  if [ -z "$_DOTFILES_FZF_INIT" ]; then
+    if [ -f ~/.fzf.bash ]; then
+      source ~/.fzf.bash
+    elif command -v fzf >/dev/null 2>&1; then
+      eval "$(fzf --bash 2>/dev/null)"
+    fi
+    _DOTFILES_FZF_INIT=1
   fi
 
   # Initialize fasd (only once)
-  if [[ -x "$(command -v fasd)" ]] && [ -z "$FASD_INITIALIZED" ]; then
+  if [[ -x "$(command -v fasd)" ]] && [ -z "$_DOTFILES_FASD_INIT" ]; then
     eval "$(fasd --init auto)"
     alias j='fasd_cd -d' # cd to a recently used directory (fasd; bash fallback without fzf)
     alias v='f -e vim' # Edit a recently used file in vim (fasd; bash fallback without fzf)
     _fasd_bash_hook_cmd_complete
-    export FASD_INITIALIZED=1
+    _DOTFILES_FASD_INIT=1
   fi
 fi
 
-# Initialize zoxide (only once, shared between zsh and bash)
+# Initialize zoxide (only once per shell, shared between zsh and bash)
 unalias z 2>/dev/null || true  # Remove z alias if it exists
-if [[ -x "$(command -v zoxide)" ]] && [ -z "$ZOXIDE_INITIALIZED" ]; then
+if [[ -x "$(command -v zoxide)" ]] && [ -z "$_DOTFILES_ZOXIDE_INIT" ]; then
   if [ -n "${ZSH_VERSION:-}" ]; then
     eval "$(zoxide init zsh)"
-    export ZOXIDE_INITIALIZED=1
+    _DOTFILES_ZOXIDE_INIT=1
   elif [ -n "${BASH_VERSION:-}" ]; then
     eval "$(zoxide init bash)"
-    export ZOXIDE_INITIALIZED=1
+    _DOTFILES_ZOXIDE_INIT=1
   fi
 fi
 
@@ -402,23 +432,33 @@ if [[ -x "$(command -v fasd)" ]]; then
 
   # Edit the given file, or search recently used files with fasd + fzf (alias: v)
   function fzf_fasd_edit {
-    local file
+    local file rc
     # if arg1 is a path to existing file then simply open it in the editor
-    test -e "$1" && $EDITOR "$@" && return
+    if [ -e "$1" ]; then ${EDITOR:-vi} "$@"; return; fi
     # else use fasd and fzf to search for recent files
-    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)" && $EDITOR "${file}" || $EDITOR "$@"
+    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)"; rc=$?
+    case $rc in
+      0) ${EDITOR:-vi} "$file" ;;
+      1) ${EDITOR:-vi} "$@" ;;  # no match: edit the arguments as new files
+      *) return $rc ;;          # cancelled (or fzf failed): do nothing
+    esac
   }
   alias v=fzf_fasd_edit
 
   # Open the given file, or search recently used files with fasd + fzf (alias: o)
   function fzf_fasd_open {
-    local file opener
+    local file opener rc
     # Use open on macOS, xdg-open on Linux
     [[ "$(uname)" == "Darwin" ]] && opener="open" || opener="xdg-open"
     # if arg1 is a path to existing file then simply open it
-    test -e "$1" && $opener "$@" && return
+    if [ -e "$1" ]; then $opener "$@"; return; fi
     # else use fasd and fzf to search for recent files
-    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)" && $opener "${file}" || $opener "$@"
+    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)"; rc=$?
+    case $rc in
+      0) $opener "$file" ;;
+      1) $opener "$@" ;;
+      *) return $rc ;;
+    esac
   }
   alias o=fzf_fasd_open
 
@@ -426,7 +466,7 @@ if [[ -x "$(command -v fasd)" ]]; then
   function fzf_fasd_last_file_dir {
     local dir
     local file
-    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)" && dir=$(dirname "$file") && cd "$dir"
+    file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)" && dir=$(dirname -- "$file") && cd "$dir"
   }
   alias jf=fzf_fasd_last_file_dir
 
@@ -440,14 +480,11 @@ if [[ -x "$(command -v fasd)" ]]; then
  fi
 fi
 
-# Initiate the fuck (only once)
-if [ -x "$(command -v thefuck)" ] && [ -z "$THEFUCK_INITIALIZED" ]; then
-    eval $(thefuck --alias)
-    export THEFUCK_INITIALIZED=1
-fi
+_dedupe_path
 
 # Mark shellrc as loaded
 export SHELLRC_LOADED=1
 
 unset -f _add_to_path
+unset -f _dedupe_path
 unset -f _source_shell_dir

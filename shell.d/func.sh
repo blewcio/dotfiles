@@ -89,7 +89,7 @@ if [[ -x "$(command -v fzf)" ]] && [[ -x "$(command -v rg)" ]]; then
    rg --column --line-number --no-heading --color=always --smart-case "${*:-}" |
    fzf --ansi -d ':' --preview 'bat --style=numbers --color=always --highlight-line {2} {1}' --preview-window='50%' --preview-window '~3:+{2}+3/2' \
        --header=$'Press ? to preview\n      Enter/CTRL-E to edit\n      CTRL-Y to yank filename\n\n' --header-lines=0 \
-       --bind 'ctrl-y:execute-silent(echo {1} | pbcopy)' --bind 'enter:become(vim {1} +{2})' --bind 'ctrl-e:execute(vim {1} +{2})'
+       --bind 'ctrl-y:execute-silent(echo {1} | clip-copy)' --bind 'enter:become(vim {1} +{2})' --bind 'ctrl-e:execute(vim {1} +{2})'
   }
   alias fif=find_in_files
 fi
@@ -247,6 +247,24 @@ fi
 
 ## Web & AI Helpers
 
+# Internal helper: render markdown from stdin with glow, or pass it through without glow
+_md_render() {
+  if command -v glow &>/dev/null; then
+    glow -
+  else
+    command cat
+  fi
+}
+
+# Internal helper: highlight shell code from stdin with bat, or pass it through without bat
+_code_render() {
+  if command -v bat &>/dev/null; then
+    bat --plain --language=bash
+  else
+    command cat
+  fi
+}
+
 # Internal helper: send a prompt to the configured AI backend
 # Reads AI_BACKEND (opencode|claude), AI_MODEL_OPENCODE, AI_MODEL_CLAUDE
 _ai_run() {
@@ -338,9 +356,9 @@ cht() {
   if [ $# -gt 0 ]; then
     # Join remaining args with + for cheat.sh URL encoding
     query=$(printf '%s' "$*" | tr ' ' '+')
-    curl -s "https://cheat.sh/${topic}/${query}" | bat --plain --language=bash
+    curl -s "https://cheat.sh/${topic}/${query}" | _code_render
   else
-    curl -s "https://cheat.sh/${topic}" | bat --plain --language=bash
+    curl -s "https://cheat.sh/${topic}" | _code_render
   fi
 }
 
@@ -372,7 +390,7 @@ ask() {
       prompt="${stdin_content}"$'\n\n'"$*"
     fi
   fi
-  _ai_run "$prompt" | glow -
+  _ai_run "$prompt" | _md_render
 }
 
 # Ask Claude a concise question about macOS/Linux or the command line
@@ -457,7 +475,7 @@ Diagnose concisely why it failed and give the exact fix."
         --system-prompt "You are a concise macOS/Linux CLI assistant. State the likely cause and the exact fix. No fluff, no markdown headers."
     fi
   else
-    _ai_run "$prompt" | glow -
+    _ai_run "$prompt" | _md_render
   fi
 }
 alias qe=wtf

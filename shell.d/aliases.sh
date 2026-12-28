@@ -35,7 +35,10 @@ fi
 alias df='df -h && echo -e "\nDont forget duf!"' # Human-readable df, with a reminder about duf
 
 # Shotcuts for ls
-alias la="ls --long --all --group" # Long listing incl. hidden files and group (like ls -lAh)
+if [ -x "$(command -v eza)" ]; then
+  alias la="ls --long --all --group" # Long listing incl. hidden files and group (like ls -lAh)
+else alias la="ls -lAh" # Without eza; kept on the else line so cmd-index lists la once
+fi
 if [ -x "$(command -v tree)" ]; then
   # alias lt="ls --tree --level=3"
   alias lt="tree" # Directory tree
