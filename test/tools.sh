@@ -93,6 +93,12 @@ test_pre_commit() {
   check "fallback patterns work without gitleaks" "1:no" "$?:$(out_has "$fixture")"
 
   new_repo
+  { echo "$fixture"; seq 100000; } >"$box/repo/big"
+  in_repo add big
+  in_repo commit -qm big >"$box/out" 2>&1
+  check "a secret early in a large diff is still blocked" "1" "$?"
+
+  new_repo
   stub gitleaks 'echo "gitleaks $*" >>"$BOX/calls.log"
 [ "$2" = --help ] && { echo "      --staged"; exit 0; }
 exit ${LEAKS:-0}'

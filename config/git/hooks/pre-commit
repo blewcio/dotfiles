@@ -8,7 +8,8 @@ set -euo pipefail
 added="$(git diff --cached -U0 --diff-filter=ACMR | grep -E '^\+[^+]' || true)"
 if [ -n "$added" ]; then
   secret_re='(-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----|sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16})'
-  if printf '%s\n' "$added" | grep -qE "$secret_re"; then
+  # No pipe: under pipefail an early grep -q exit can SIGPIPE the writer and hide the match
+  if grep -qE "$secret_re" <<<"$added"; then
     echo "pre-commit: blocked probable secret/key in staged changes (use --no-verify if false positive)." >&2
     exit 1
   fi
@@ -17,7 +18,7 @@ fi
 # Broader ruleset on top of the patterns above, when gitleaks is installed; findings are redacted.
 # Releases before 8.19 (Debian) only know `protect`.
 if command -v gitleaks >/dev/null 2>&1; then
-  if gitleaks git --help 2>/dev/null | grep -q -- '--staged'; then
+  if [[ "$(gitleaks git --help 2>/dev/null || true)" == *--staged* ]]; then
     scan=git
   else
     scan=protect
