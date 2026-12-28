@@ -202,6 +202,9 @@ APT_PACKAGES=(
   miller
   peco
   poppler-utils
+  just
+  bats
+  shellcheck
   neovim
   gimp
   vlc

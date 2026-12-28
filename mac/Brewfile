@@ -133,6 +133,8 @@ brew "dateutils"   # Date operations, compute differences between dates (include
 brew "entr"        # File monitoring and auto execution
 brew "uv"          # Python project management
 brew "just"        # Better make to save project commands
+brew "bats-core"   # Shell test runner (used by `just test` in the dotfiles)
+brew "shellcheck"  # Shell script linter (used by `just lint` in the dotfiles)
 brew "universal-ctags"     # ctags parser for tags in Vim
 brew "direnv"      # Per-directory environment variables
 brew "stow"        # Symlink manager for dotfiles

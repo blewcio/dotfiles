@@ -91,6 +91,9 @@ poppler-utils           # PDF utilities (pdftotext, etc.)
 # tldr                  # Simplified man pages (pip3 install tldr)
 
 # ===== Development Tools =====
+just                    # Command runner for project commands
+bats                    # Shell test runner
+shellcheck              # Shell script linter
 neovim                  # Modern Vim editor
 sublime-text            # Text editor (manual: sublimetext.com/docs/linux_repositories.html)
 

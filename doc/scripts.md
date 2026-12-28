@@ -40,5 +40,11 @@ cmd-index --markdown > doc/COMMANDS.md  # regenerate the cheat sheet (run from ~
 ## Shell testing
 
 - Shell config: `source ~/dotfiles/shellrc.sh` or `reload`.
+- Commands (`justfile`, run from the repo root; nothing deploys or installs):
+  - `just check`: `lint` + `test`; CI runs it on Linux and macOS (`.github/workflows/ci.yml`).
+  - `just lint`: `bash -n`/`zsh -n`, plus ShellCheck (if installed) on `bin/clip-copy` and `test/*.sh`.
+  - `just test`: `test/run.sh` regression tests in throwaway `HOME`s with stub tools; through Bats (`test/shell.bats`) if installed. Live profiles and `private/` are never loaded.
+  - `just benchmark [runs]`: median Bash/Zsh startup time, isolated, so plugins and prompt themes are not included.
+  - `just doctor`: lists which tools are available.
 - tmux: `prefix+S`. git: changes apply immediately.
 - Keep scripts idempotent and don't assume a particular machine.
