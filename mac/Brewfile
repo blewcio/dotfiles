@@ -116,7 +116,7 @@ brew "typst"          # Markup-based typesetting system
 
 # Data editing
 brew "nushell"     # Shell for structural/table-based data editing and pipes
-brew "visidata"    # Editing spreadsheets in Terminal (homebrew-core; the saulpw/vd tap is no longer needed)
+# VisiData: installed by deploy.sh as a uv tool, together with xlrd/openpyxl for Excel files
 brew "jq"          # Commandline JSON processor
 #brew "jless"       # JSON command line viewer
 brew "fx"          # JSON viewer
@@ -142,6 +142,8 @@ brew "go"          # Go language
 brew "rust"        # Rust language
 brew "atac"        # Terminal API client (Postman-like)
 brew "playwright-cli" # Playwright CLI: record code, inspect selectors, screenshots
+brew "gitleaks"    # Secret scanner used by the global pre-commit hook
+brew "podman"         # Containers; first use: podman machine init && podman machine start
 brew "podman-compose" # docker-compose for podman
 
 

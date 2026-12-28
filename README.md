@@ -223,7 +223,7 @@ reload
 
 **Packages:**
 - macOS: Add to `mac/Brewfile`, run `brew bundle --file=mac/Brewfile`
-- Linux: Add to the package list in `linux/debian-packages.sh`
+- Linux: Add to `linux/Debianfile`
 
 ## Post-Installation
 

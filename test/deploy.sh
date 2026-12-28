@@ -68,7 +68,8 @@ new() {
 case " $FAIL " in *" ${0##*/}:$1 "*) exit 1 ;; esac'
   done
   stub sudo '"$@"'
-  stub pip3 'echo "pip3 $*" >>"$BOX/calls.log"; [ "$1" != list ]'
+  stub pip3 'echo "pip3 $*" >>"$BOX/calls.log"'
+  stub uv '[ "$1 $2" = "tool list" ] || echo "uv $*" >>"$BOX/calls.log"'
   stub curl 'echo "curl $*" >>"$BOX/calls.log"
 [ -n "$CURL_BODY" ] || exit 22
 while [ $# -gt 1 ]; do [ "$1" = -o ] && { printf "%s\n" "$CURL_BODY" >"$2"; exit 0; }; shift; done
@@ -291,7 +292,7 @@ test_provision_failures() {
   check "failed installs are reported and exit nonzero" "1:yes:yes" \
     "$?:$(out_has 'could not install fasd'):$(out_has 'could not install Antidote')"
   check "non-interactive provisioning prompts for and installs no packages" "no:no" \
-    "$(grep -qE '^(brew|apt|pip3 install)' "$log" && echo yes || echo no):$([ -e "$home/.zshrc" ] && echo yes || echo no)"
+    "$(grep -qE '^(brew|apt|pip3|uv)' "$log" && echo yes || echo no):$([ -e "$home/.zshrc" ] && echo yes || echo no)"
 
   new
   stub git 'exit 0'

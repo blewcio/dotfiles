@@ -14,6 +14,49 @@ pv_confirm() {
   [ "$answer" = y ] || [ "$answer" = Y ]
 }
 
+# uv may have been installed by a package step that did not change this shell's PATH
+pv_find_uv() {
+  local candidate
+  command -v uv && return 0
+  for candidate in "$HOME/.local/bin/uv" "$HOME/.homebrew/bin/uv" /opt/homebrew/bin/uv /usr/local/bin/uv; do
+    [ -x "$candidate" ] && { echo "$candidate"; return 0; }
+  done
+  return 1
+}
+
+pv_uv_has_visidata() { "$1" tool list 2>/dev/null | grep -q '^visidata '; }
+
+pv_uv_install_visidata() {
+  if "$1" tool install "${@:2}" --with xlrd --with openpyxl visidata; then
+    ld_changed installed "VisiData with xlrd and openpyxl (uv tool)"
+  else
+    ld_fail "uv tool install visidata failed"
+  fi
+}
+
+# VisiData needs xlrd/openpyxl in its own environment; installs by other managers are left alone
+pv_visidata() {
+  local uv other
+  uv="$(pv_find_uv)" || uv=""
+  if [ -n "$uv" ] && pv_uv_has_visidata "$uv"; then
+    if "$("$uv" tool dir)/visidata/bin/python" -c 'import xlrd, openpyxl' >/dev/null 2>&1; then
+      ld_ok
+    elif pv_confirm "Reinstall the uv VisiData tool with xlrd and openpyxl?"; then
+      pv_uv_install_visidata "$uv" --reinstall
+    else
+      ld_skip "VisiData lacks Excel support: uv tool install --with xlrd --with openpyxl visidata"
+    fi
+  elif other="$(command -v vd || command -v visidata)" || python3 -c 'import visidata' >/dev/null 2>&1; then
+    ld_skip "VisiData already installed outside uv (${other:-Python package}), left alone"
+  elif [ -z "$uv" ]; then
+    ld_skip "VisiData needs uv (https://docs.astral.sh/uv/), install it and rerun"
+  elif pv_confirm "Install VisiData with xlrd and openpyxl (uv tool)?"; then
+    pv_uv_install_visidata "$uv"
+  else
+    ld_skip "VisiData not installed"
+  fi
+}
+
 pv_tmpdir() { mktemp -d "${TMPDIR:-/tmp}/dotfiles.XXXXXX"; }
 
 pv_sha256() {

@@ -13,10 +13,15 @@
 
 Adding a package: add to `Brewfile`, then `brew bundle --file=mac/Brewfile`.
 
+VisiData is not in the Brewfile: `deploy.sh --provision` installs it as a uv tool with `xlrd`/`openpyxl`. A VisiData installed by brew, pip or apt is left alone; to switch, uninstall it first and rerun.
+
+**Podman:** the Brewfile installs `podman` and `podman-compose`; no VM is created or started for you. Run `podman machine init` once and `podman machine start` when needed. There is no `docker` alias. Completions come from the package (Homebrew `site-functions`, Debian `vendor-completions`), and the Oh-My-Zsh Docker plugins load only when a `docker` command exists.
+
 ## Linux (`linux/`, Debian/Ubuntu)
 
-- **`linux-install.sh`** (called by `deploy.sh`): if key packages (tmux, bat, fzf, ripgrep) are missing, offers a quick install or the full `debian-packages.sh`; optional extras such as tldr.
-- **`debian-packages.sh [--minimal|--full]`** with **`Debianfile`**: the Brewfile equivalent. Keep both in step when adding a tool.
+- **`linux-install.sh`** (called by `deploy.sh`): if key packages (tmux, bat, fzf, ripgrep, gawk, make) are missing, offers the CLI or full profile. Links `fdfind`/`batcat` as `fd`/`bat` in `~/.local/bin` without overwriting.
+- **`debian-packages.sh [--minimal|--full] [--list]`**: installs from **`Debianfile`**, the single APT inventory (`@profile cli` / `@profile full`, `a|b` = alternative names). Keep it in step with the Brewfile.
+- Not in Debian's archive: `uv` (install it yourself for VisiData). `gitleaks`, `eza` and `du-dust` need Debian 13 or newer.
 
 ## Cross-platform rules
 

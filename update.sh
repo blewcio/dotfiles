@@ -118,8 +118,9 @@ if command -v nvim >/dev/null 2>&1 && [ -d "$HOME/.config/nvim" ]; then
   run "Neovim plugins" nvim --headless "+Lazy! sync" +qa
 fi
 
-if command -v pip3 >/dev/null 2>&1 && pip3 list --user 2>/dev/null | grep -q "xlrd\|openpyxl"; then
-  run "visidata Python packages" pip3 install --user --upgrade xlrd openpyxl
+# topgrade (--no-packages) upgrades all uv tools itself
+if [ "$skip_packages" = 0 ] && uv="$(pv_find_uv)" && pv_uv_has_visidata "$uv"; then
+  run "VisiData (uv tool)" "$uv" tool upgrade visidata
 fi
 
 # ============================================

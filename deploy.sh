@@ -137,6 +137,12 @@ provision_tools() {
     git_tool Antidote "$HOME/.antidote" --depth=1 https://github.com/mattmc3/antidote.git
   fi
 
+  install_fasd
+  git_tool "tmux plugin manager" "$HOME/.tmux/plugins/tpm" https://github.com/tmux-plugins/tpm
+}
+
+# Tools that need packages from the platform step (gawk, make, uv)
+provision_after_packages() {
   # ble.sh: Linux with bash only (macOS uses zsh)
   if [ "$(uname)" != Darwin ] && [[ "$SHELL" == *bash ]]; then
     if [ -d "$HOME/.local/share/blesh" ]; then
@@ -150,16 +156,7 @@ provision_tools() {
     fi
   fi
 
-  if command -v pip3 >/dev/null 2>&1; then
-    if pip3 list --user 2>/dev/null | grep -q "xlrd\|openpyxl"; then
-      ld_ok
-    elif pv_confirm "Install python packages for visidata (xlrd, openpyxl)?"; then
-      if pip3 install --user xlrd openpyxl; then ld_changed installed "xlrd openpyxl"; else ld_fail "pip3 install failed"; fi
-    fi
-  fi
-
-  install_fasd
-  git_tool "tmux plugin manager" "$HOME/.tmux/plugins/tpm" https://github.com/tmux-plugins/tpm
+  pv_visidata
 }
 
 provision_macos() {
@@ -326,6 +323,7 @@ if [ "$provision" = 1 ] && [ "$LD_MODE" = apply ]; then
     Darwin) provision_macos ;;
     Linux) provision_linux ;;
   esac
+  provision_after_packages
 fi
 
 if [ -n "$plan" ]; then

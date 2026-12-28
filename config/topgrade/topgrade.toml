@@ -7,7 +7,8 @@
 pre_sudo = true
 
 # Steps handled elsewhere:
-# - shell, tmux, vim, pip3: update.sh updates antidote, tpm, Vundle, Lazy.nvim and the visidata pip packages
+# - shell, tmux, vim: update.sh updates antidote, tpm, Vundle and Lazy.nvim
+# - pip3: nothing here is installed with pip; Python tools are uv tools
 # - git_repos: update.sh updates the dotfiles submodules; don't pull ~/dotfiles while on a feature branch
 # - brew_formula: topgrade only finds brew in /opt/homebrew or /usr/local, not in ~/.homebrew,
 #   so formulae are upgraded by the pre-command below (cask upgrades still work via the brew_cask step)

@@ -19,7 +19,7 @@ Any failed required step or conflict gives a nonzero exit.
 
 **Config deployment:** creates `~/.bashrc` / `~/.zshrc` if missing and adds the line loading `shellrc.sh`; creates the links below (including `bin/link-skills`' skills); sets `credential.helper = osxkeychain` in `~/.gitconfig.local` (macOS); runs `bin/copilot-agent-models`; clears a legacy repo-local `core.hooksPath`; rebuilds the bat cache.
 
-**Provisioning:** submodules at their recorded revisions ([submodules.md](submodules.md)), Antidote, ble.sh (Linux + bash, needs `gawk`), visidata Python packages, `bin/fasd` (pinned commit, SHA-256 verified), TPM, then `mac/mac-install.sh`, iTerm2 integration and colours, fzf bindings or `linux/linux-install.sh`, then herdr integrations and Vundle (only once the Vim config is deployed). Downloads go to a unique temp dir and replace the destination only when complete; installers are never piped into a shell. Only fasd has a published checksum; the others rely on HTTPS and a content check. Without prompts, packages are not installed.
+**Provisioning:** submodules at their recorded revisions ([submodules.md](submodules.md)), Antidote, `bin/fasd` (pinned commit, SHA-256 verified), TPM, then `mac/mac-install.sh`, iTerm2 integration and colours, fzf bindings or `linux/linux-install.sh`, then the tools that need those packages (ble.sh on Linux + bash, needs `gawk`; VisiData with `xlrd`/`openpyxl` as a uv tool), then herdr integrations and Vundle (only once the Vim config is deployed). Downloads go to a unique temp dir and replace the destination only when complete; installers are never piped into a shell. Only fasd has a published checksum; the others rely on HTTPS and a content check. Without prompts, packages are not installed.
 
 ## Backups and restore
 
@@ -64,13 +64,13 @@ Nothing is overwritten without a copy; if the backup or its manifest cannot be w
 
 ## `./update.sh`
 
-Updates what `deploy.sh` installed: submodules to their recorded revisions (then the bat cache), Antidote plugins (through `zsh`, so it works from Bash), ble.sh, TPM and Vundle (`git pull --ff-only`), Neovim plugins, visidata packages and on macOS the iTerm2 shell integration. Exits 1 if anything failed.
+Updates what `deploy.sh` installed: submodules to their recorded revisions (then the bat cache), Antidote plugins (through `zsh`, so it works from Bash), ble.sh, TPM and Vundle (`git pull --ff-only`), Neovim plugins, the VisiData uv tool (not with `--no-packages`; topgrade upgrades all uv tools) and on macOS the iTerm2 shell integration. Exits 1 if anything failed.
 
 | Flag | Does |
 | --- | --- |
 | `--remote-public` | Fast-forward `vim-config` and theme submodules to upstream; refresh the iTerm2 colours |
 | `--remote-private` | Fast-forward `private` |
-| `--no-packages` | Skip Homebrew/APT (topgrade calls it this way, see [config-apps.md](config-apps.md)) |
+| `--no-packages` | Skip Homebrew/APT and uv upgrades (topgrade calls it this way, see [config-apps.md](config-apps.md)) |
 | `--non-interactive` | Never prompt; package upgrades are skipped |
 
 Homebrew/APT cleanup runs only after a successful upgrade.

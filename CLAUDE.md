@@ -26,7 +26,7 @@ Personal dotfiles for macOS and Linux: shell configuration (zsh and bash from on
 - New shell function/alias: add to `shell.d/` with a description comment (function: `# description` above it; alias: trailing `# description`; script: header sentence), because `bin/cmd-index` builds listings from comments. Check gaps with `cmd-index --missing --list`.
 - After adding, renaming, removing or re-describing an alias, function or script, regenerate the cheat sheet from `~/dotfiles` and commit it with the change: `cmd-index --markdown > doc/COMMANDS.md` (no git hook does this).
 - New config file: place in `config/<app>/`, add the link to `lib/manifest.sh`, and document it in `doc/config-apps.md`.
-- New package: macOS in `mac/Brewfile`, Linux in `linux/Debianfile`/`debian-packages.sh`.
+- New package: macOS in `mac/Brewfile`, Linux in `linux/Debianfile`.
 - `bin/` scripts: `kebab-case`, no extension, header comment (exception: vendored `fasd`).
 - Documentation lives in `doc/`; update the matching file in the same change as the code. Don't paste details into this file.
 - Longer functions in `shell.d/` get a short description of what they do.

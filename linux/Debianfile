@@ -1,16 +1,28 @@
 # Debian/Ubuntu Package List
 # Equivalent to mac/Brewfile for Homebrew
 #
+# The single APT inventory read by debian-packages.sh: one package per line, comments ignored.
+# "@profile cli" lines are always installed, "@profile full" adds desktop apps.
+# a|b installs the first of the alternatives that apt accepts (Debian|Ubuntu names).
+#
 # Install with: sudo ./debian-packages.sh [--minimal|--full]
 # Or manually: sudo apt install <package-name>
+
+# @profile cli
 
 # ===== Basic Terminal Tools =====
 tmux                    # Terminal multiplexer
 git                     # Version control
+gawk                    # Needed to build ble.sh
+make                    # Needed to build ble.sh
 wget                    # Download utility
 curl                    # Transfer data with URLs
+rsync                   # File synchronisation
+vim                     # Editor
 universal-ctags         # Code indexing for Vim
 bash-completion         # Bash completion support
+tealdeer                # tldr client (simplified man pages)
+gitleaks                # Secret scanner for the git pre-commit hook (Debian 13+)
 
 # Git enhancements (manual installation required)
 # git-delta             # Syntax highlighting (cargo install git-delta)
@@ -26,7 +38,10 @@ ripgrep                 # Fast grep replacement
 # ===== Filesystem Tools =====
 bat                     # Cat with syntax highlighting (batcat → bat)
 eza                     # Modern ls replacement
-dust                    # Disk usage analyzer
+du-dust                 # Disk usage analyzer (command: dust)
+glow                    # Markdown renderer
+pixz                    # Parallel xz
+lbzip2                  # Parallel bzip2
 tree                    # Directory tree viewer
 age                     # File encryption
 hdparm                  # HDD performance testing
@@ -44,6 +59,8 @@ iperf3                  # Network bandwidth testing v3
 nmap                    # Network scanner
 speedtest-cli           # Internet speed testing
 httpie                  # Human-friendly HTTP client
+nfs-common              # NFS client
+qemu-guest-agent        # Guest integration in QEMU/KVM VMs
 
 # Cargo-based network tools
 # bandwhich             # Network utilization (cargo install bandwhich)
@@ -78,29 +95,26 @@ miller                  # CSV/JSON/TSV processor
 peco                    # Interactive filtering
 poppler-utils           # PDF utilities (pdftotext, etc.)
 
-# Python-based data tools
-# visidata              # Terminal spreadsheet viewer (pip3 install visidata)
-# csvkit                # CSV toolkit (pip3 install csvkit)
+# Python tools are not apt packages here:
+# visidata              # uv tool with xlrd/openpyxl, installed by deploy.sh (needs uv)
+# csvkit                # uv tool install csvkit
 
 # Cargo-based data tools
 # jless                 # JSON viewer (cargo install jless)
 # choose                # Human-friendly cut (cargo install choose)
-
-# ===== Python Tools (pip3) =====
-# thefuck               # Command correction (pip3 install thefuck)
-# tldr                  # Simplified man pages (pip3 install tldr)
 
 # ===== Development Tools =====
 just                    # Command runner for project commands
 bats                    # Shell test runner
 shellcheck              # Shell script linter
 neovim                  # Modern Vim editor
-sublime-text            # Text editor (manual: sublimetext.com/docs/linux_repositories.html)
+# sublime-text          # Text editor (manual: sublimetext.com/docs/linux_repositories.html)
 
 # ===== GUI Applications =====
-# Only install these on desktop systems (--full mode)
+# Desktop systems only (--full)
+# @profile full
 
-chromium-browser        # Open-source web browser
+chromium|chromium-browser  # Open-source web browser
 gimp                    # Image editor
 vlc                     # Media player
 digikam                 # Photo management
@@ -143,9 +157,7 @@ digikam                 # Photo management
 # Install Rust (for cargo tools):
 #   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 #
-# Create symlinks:
-#   sudo ln -sf $(which fdfind) /usr/local/bin/fd
-#   sudo ln -sf $(which batcat) /usr/local/bin/bat
+# fd-find and bat install as fdfind and batcat; linux-install.sh links fd and bat in ~/.local/bin
 #
 # Install snap packages:
 #   snap install slack --classic
