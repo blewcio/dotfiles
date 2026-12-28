@@ -7,7 +7,7 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
 1. **Entry point: `shellrc.sh`**, sourced from `~/.zshrc` and `~/.bashrc` (a line added by `deploy.sh`). Order of work:
    - Returns early for non-interactive shells.
    - Defines `is-macos`-style helpers and an internal conditional helper used by `zsh_plugins.txt`.
-   - Adds `~/bin`, `~/sbin` and `~/dotfiles/bin` to `PATH` (only if absent).
+   - Adds `~/.local/bin`, `~/bin`, `~/sbin`, `~/.cargo/bin` and `~/dotfiles/bin` to `PATH` (only if absent).
    - Sets up Homebrew on macOS (`$HOME/.homebrew` primary, falling back to `/opt/homebrew` or `/usr/local`; see [platforms.md](platforms.md)).
    - `_source_shell_dir <dir> [skip…]` sources every `*.sh` in `shell.d/` and in `private/shell.d/` (empty or missing directories are fine). In zsh (detected via `$ZSH_VERSION`, not login `$SHELL`), `aliases.sh` and `func.sh` are skipped here and loaded **after** the plugins, because Oh-My-Zsh redefines some aliases (`ls`, `l`, `la`, `gco`, `glog`).
    - Tracks `SSH_DEPTH` and auto-attaches to tmux on the first SSH hop (known limitation: env vars are not forwarded over real SSH hops, see the TODO in the file).
@@ -22,8 +22,8 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
 
 | File | Purpose |
 | --- | --- |
-| `aliases.sh` | Aliases and tool replacements (`bat`, `eza`, `dust`, `duf`, `rg`, `fd`, …) |
-| `exports.sh` | Environment variables (`CDPATH`, `LANG`, editor, …); config-style file |
+| `aliases.sh` | Aliases and tool replacements (`bat`, `eza`, `dust`, `procs`, `vi` → nvim/vim, …) |
+| `exports.sh` | Environment variables (`CDPATH`, `LANG`, XDG directories, editor, fzf, …); config-style file |
 | `func.sh` | General functions: `csv_cat`, `copy_to_trash`, `mkcd`, `net_status`, AI helpers (`ask`, `q`, `qc`, `wtf` with `qe` alias for `herdr`/`tmux` pane + exit-code error diagnosis), `search`/`sr`, herdr helpers `hp`/`hw`/`hs` |
 | `func_docs.sh` | Command discovery: `cmds`, `aliases`, `funcs`, `fhelp`, driven by `bin/cmd-index` |
 | `func_pictures.sh` | Image helpers (`lspics`, …) using `exiftool` |
@@ -35,6 +35,14 @@ Dotfiles live in `~/dotfiles` and are deployed by symlinks (see [deployment.md](
 | `private.sh` | Optional local-only override, gitignored. Most private config lives in the `private` submodule instead |
 
 Adding a function or alias: put it in the right file with a description comment; the format is in [scripts.md](scripts.md).
+
+## Editor and XDG directories
+
+Set in `shell.d/exports.sh`:
+
+- **Editor:** a `VISUAL`/`EDITOR` already in the environment wins (if only one is set, the other copies it); otherwise `nvim`, `vim`, `vi`. The value may carry options (`code -w`). A shell started from an older session inherits that session's values.
+- **XDG:** `XDG_{CONFIG,DATA,STATE,CACHE}_HOME` get the standard defaults unless set. Nothing is moved: history stays in `~/.zsh_history` / `~/.bash_history`.
+- **macOS:** tools that default to `~/Library/Application Support` may follow these variables. For lazygit, that folder is added to `XDG_CONFIG_DIRS`, so its existing config there is still found.
 
 ## zsh specifics
 
@@ -53,7 +61,7 @@ Adding a function or alias: put it in the right file with a description comment;
 ## Shared tool integrations
 
 - **fasd** (`bin/fasd`, vendored, downloaded by `deploy.sh`) tracks recent files and dirs; wrappers search its results with fzf:
-  - `v`: edit a recent file in `$EDITOR`
+  - `v`: edit a recent file in `$EDITOR` (options in the variable are honoured)
   - `o`: open a recent file with the default app
   - `j`: jump to a recent directory
   - `jf`: jump to the directory containing a recent file

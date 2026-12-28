@@ -63,6 +63,7 @@ in_shell() {
   fi
   env -i HOME="$home" BOX="$box" PATH="$stubs:/usr/bin:/bin" TERM=xterm SHELLRC_LOADED=1 "$@" \
     "${cmd[@]}" -c 'source "$HOME/dotfiles/shellrc.sh" >"$BOX/startup.log" 2>&1
+      STARTUP_EDITOR="${EDITOR-}|${VISUAL-}"
       EDITOR=editor
       '"$snippet" 2>"$box/stderr.log"
 }
@@ -134,6 +135,44 @@ test_bash_history() {
 history -n" \
     "$(in_shell 'source "$HOME/dotfiles/shellrc.sh" >/dev/null 2>&1
       printf "%s\n" "${PROMPT_COMMAND[@]}" | grep -o "history -[a-z]"')"
+}
+
+test_editor() {
+  new
+  stub "$stubs/nvim" 'exit 0'
+  stub "$stubs/vim" 'exit 0'
+  check "editor defaults to nvim" "nvim|nvim" "$(in_shell 'echo "$STARTUP_EDITOR"')"
+  check "EDITOR set by the user wins" "nano -w|nano -w" \
+    "$(in_shell 'echo "$STARTUP_EDITOR"' EDITOR="nano -w")"
+  check "VISUAL set by the user wins" "emacs|emacs" "$(in_shell 'echo "$STARTUP_EDITOR"' VISUAL=emacs)"
+  check "different EDITOR and VISUAL are kept" "ed|emacs" \
+    "$(in_shell 'echo "$STARTUP_EDITOR"' EDITOR=ed VISUAL=emacs)"
+
+  # A system-wide nvim would rightly be preferred, so only check the fallback without one
+  if [ ! -x /usr/bin/nvim ] && [ ! -x /bin/nvim ]; then
+    rm "$stubs/nvim"
+    check "editor falls back to vim" "vim|vim" "$(in_shell 'echo "$STARTUP_EDITOR"')"
+  fi
+
+  new
+  touch "$home/a file"
+  in_shell 'EDITOR="editor -w"; fzf_fasd_edit "$HOME/a file"'
+  check "v passes editor options separately" "editor:<-w><$home/a file>" "$(cat "$log")"
+  : >"$log"
+  cp "$stubs/editor" "$home/an editor"
+  in_shell 'EDITOR="$HOME/an editor"; fzf_fasd_edit "$HOME/a file"'
+  check "v supports an editor path with spaces" "an editor:<$home/a file>" "$(cat "$log")"
+}
+
+test_xdg() {
+  new
+  local snippet='echo "$XDG_CONFIG_HOME|$XDG_DATA_HOME|$XDG_STATE_HOME|$XDG_CACHE_HOME"'
+  check "XDG defaults" "$home/.config|$home/.local/share|$home/.local/state|$home/.cache" "$(in_shell "$snippet")"
+  check "XDG overrides win" "/c|/d|/s|/k" \
+    "$(in_shell "$snippet" XDG_CONFIG_HOME=/c XDG_DATA_HOME=/d XDG_STATE_HOME=/s XDG_CACHE_HOME=/k)"
+  local expected=""
+  [ "$(uname)" = Darwin ] && expected="/etc/xdg:$home/Library/Application Support"
+  check "macOS keeps Application Support searchable" "$expected" "$(in_shell 'echo "${XDG_CONFIG_DIRS-}"')"
 }
 
 test_fzf_options() {
@@ -250,7 +289,7 @@ for sh in "$@"; do
     failures=$((failures + 1))
     continue
   fi
-  for suite in startup runtime_detection idempotence bash_history fzf_options plugin_keys ssh_tmux \
+  for suite in startup runtime_detection idempotence bash_history editor xdg fzf_options plugin_keys ssh_tmux \
     optional_renderer clipboard frecency real_fasd; do
     "test_$suite"
   done

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the "dev" tmux session with a three-pane layout (git status, vim, shell).
+# Start the "dev" tmux session with a three-pane layout (git status, editor, shell).
 
 SESSION="dev"
 
@@ -24,7 +24,7 @@ if [ $? != 0 ]; then
   tmux resize-pane -t $SESSION:1.2 -y 65%
 
   # Send commands to panes
-  tmux send-keys -t $SESSION:1.2 'vim' C-m
+  tmux send-keys -t $SESSION:1.2 'run-editor' C-m
   tmux send-keys -t $SESSION:1.3 'ls -la' C-m
 
   # Select the left pane as default

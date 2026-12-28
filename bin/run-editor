@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Open files in the configured editor without interpreting shell expressions.
+
+editor="${EDITOR:-${VISUAL:-vi}}"
+if [[ -x "$editor" && ! -d "$editor" ]]; then
+  exec "$editor" "$@"
+fi
+read -r -a args <<< "$editor"
+exec "${args[@]}" "$@"

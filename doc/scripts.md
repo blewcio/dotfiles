@@ -37,6 +37,8 @@ cmd-index --markdown > doc/COMMANDS.md  # regenerate the cheat sheet (run from ~
 
 `COMMANDS.md` is **not** refreshed automatically (no git hook). After adding, renaming, removing or re-describing an alias, function or script, regenerate it and commit it with the change. It contains only public commands, never anything from `private/`.
 
+`run-editor` is shared by the fasd picker and tmux. It accepts an executable path (including spaces) or a command with simple whitespace-separated options. Use a wrapper script for complex arguments.
+
 ## Shell testing
 
 - Shell config: `source ~/dotfiles/shellrc.sh` or `reload`.

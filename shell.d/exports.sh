@@ -6,12 +6,35 @@ export CDPATH
 # Ensure English is primary terminal language
 export LANG=en_US.UTF-8
 
-# Editor variables
-VIM=/usr/bin/vim
-if [ -e "$VIM" ]; then
- export EDITOR="$VIM"
- export VISUAL="$VIM"
+# XDG base directories; values that are already set win
+# On macOS lazygit moves from Application Support as soon as XDG_CONFIG_HOME is set,
+# unless that folder stays on its search path
+if [[ -z "${XDG_CONFIG_HOME:-}" && "$OSTYPE" == darwin* ]]; then
+  case ":${XDG_CONFIG_DIRS:-}:" in
+    *":$HOME/Library/Application Support:"*) ;;
+    *) export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}:$HOME/Library/Application Support" ;;
+  esac
 fi
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+# Editor: your own EDITOR/VISUAL wins, otherwise nvim, vim or vi
+_editor="${VISUAL:-${EDITOR:-}}"
+if [ -z "$_editor" ]; then
+  for _candidate in nvim vim vi; do
+    if command -v "$_candidate" >/dev/null 2>&1; then
+      _editor="$_candidate"
+      break
+    fi
+  done
+  unset _candidate
+fi
+if [ -n "$_editor" ]; then
+  export EDITOR="${EDITOR:-$_editor}" VISUAL="${VISUAL:-$_editor}"
+fi
+unset _editor
 
 # Make Python use UTF-8 encoding for output to stdin, stdout, and stderr.
 export PYTHONIOENCODING='UTF-8';

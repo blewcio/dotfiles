@@ -403,7 +403,7 @@ if [ -n "${BASH_VERSION:-}" ]; then
   if [[ -x "$(command -v fasd)" ]] && [ -z "$_DOTFILES_FASD_INIT" ]; then
     eval "$(fasd --init auto)"
     alias j='fasd_cd -d' # cd to a recently used directory (fasd; bash fallback without fzf)
-    alias v='f -e vim' # Edit a recently used file in vim (fasd; bash fallback without fzf)
+    alias v='f -e "${EDITOR:-vi}"' # Edit a recently used file in $EDITOR (fasd; bash fallback without fzf)
     _fasd_bash_hook_cmd_complete
     _DOTFILES_FASD_INIT=1
   fi
@@ -437,12 +437,12 @@ if [[ -x "$(command -v fasd)" ]]; then
   function fzf_fasd_edit {
     local file rc
     # if arg1 is a path to existing file then simply open it in the editor
-    if [ -e "$1" ]; then ${EDITOR:-vi} "$@"; return; fi
+    if [ -e "$1" ]; then run-editor "$@"; return; fi
     # else use fasd and fzf to search for recent files
     file="$(fasd -Rfl "$*" | fzf -1 -0 --no-sort +m)"; rc=$?
     case $rc in
-      0) ${EDITOR:-vi} "$file" ;;
-      1) ${EDITOR:-vi} "$@" ;;  # no match: edit the arguments as new files
+      0) run-editor "$file" ;;
+      1) run-editor "$@" ;;  # no match: edit the arguments as new files
       *) return $rc ;;          # cancelled (or fzf failed): do nothing
     esac
   }

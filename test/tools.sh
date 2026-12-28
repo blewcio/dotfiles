@@ -242,6 +242,10 @@ test_tmux_colours() {
   check "tmux-256color is used when its terminfo exists" "tmux-256color" "$(tmux_option default-terminal)"
   stub infocmp 'exit 1'
   check "screen-256color is the fallback" "screen-256color" "$(tmux_option default-terminal)"
+  check "Prefix+D uses the editor helper" "1" \
+    "$(cd "$box" && boxed EDITOR=parse-time tmux -S s -f "$repo/config/tmux/tmux.conf" \
+      new-session -d 'sleep 30' \; list-keys -T prefix D 2>/dev/null | grep -c 'run-editor')"
+  (cd "$box" && boxed tmux -S s kill-server 2>/dev/null)
 }
 
 for suite in git_without_delta pre_commit visidata debian_profiles linux_install container_report tmux_colours; do

@@ -53,7 +53,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `tm-dev` | `tmux-dev` | Start the tmux dev layout | shell.d/aliases.sh |
 | `tp` | `tmux-sessionizer` | Project selector: pick a project dir, create or attach its tmux session | shell.d/aliases.sh |
 | `update` | `sudo softwareupdate -i -a; brew update; brew upgrade; brew cleanup` | Update macOS and Homebrew, then clean up | shell.d/aliases.sh |
-| `vi` | `vim` | Use vim for vi | shell.d/aliases.sh |
+| `vi` | `nvim` | Use Neovim for vi (vim without it) | shell.d/aliases.sh |
 | `viu` | `viu -n -h 20` | Show pictures in the terminal, 20 rows high | shell.d/aliases.sh |
 | `aliases` | `list_aliases` | Browse own aliases as defined in the dotfiles (fzf search) | shell.d/func_docs.sh |
 | `cmds` | `list_commands` | Browse all own aliases, functions and scripts with descriptions (fzf search) | shell.d/func_docs.sh |
@@ -73,7 +73,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `j` | `fzf_fasd_recent_dir` | cd into the given dir, or search recently used dirs with fasd + fzf | shellrc.sh |
 | `jf` | `fzf_fasd_last_file_dir` | cd into the directory of a recently used file picked with fasd + fzf | shellrc.sh |
 | `o` | `fzf_fasd_open` | Open the given file, or search recently used files with fasd + fzf | shellrc.sh |
-| `v` | `f -e vim` | Edit a recently used file in vim (fasd; bash fallback without fzf) | shellrc.sh |
+| `v` | `f -e "${EDITOR:-vi}"` | Edit a recently used file in $EDITOR (fasd; bash fallback without fzf) | shellrc.sh |
 | `v` | `fzf_fasd_edit` | Edit the given file, or search recently used files with fasd + fzf | shellrc.sh |
 
 ## Functions
@@ -206,9 +206,10 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `obsidian-sync-vault` | Sync an existing Obsidian vault's config with Bob's standard template |
 | `pic-info` | Check if pictures have timestamp and GPS location |
 | `pic-sort-by-date` | Sort pictures into YEAR/MONTH directories |
+| `run-editor` | Open files in the configured editor without interpreting shell expressions |
 | `sys-cleanup` | Report and clean package caches, old logs and the trash; dry run unless --apply is given |
 | `tmux-cht` | Prompt for a query and show its cheat.sh answer in a new tmux window |
-| `tmux-dev` | Start the "dev" tmux session with a three-pane layout (git status, vim, shell) |
+| `tmux-dev` | Start the "dev" tmux session with a three-pane layout (git status, editor, shell) |
 | `tmux-session-switcher` | Quick switch between existing tmux sessions using an fzf popup |
 | `tmux-sessionizer` | Pick a project directory with fzf and create or attach its tmux session |
 | `vid-conv-to-mp4` | Convert videos to H.264/AAC MP4, preserving metadata |

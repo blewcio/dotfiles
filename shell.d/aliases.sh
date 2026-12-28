@@ -4,9 +4,10 @@ if [[ "$(uname)" == "Darwin"  ]]; then
   alias dl="cd ~/Downloads" # Go to ~/Downloads
 fi
 
-# Use vim by default
-if [ -x "$(command -v vim)" ]; then
-  alias vi="vim" # Use vim for vi
+# Prefer Neovim for vi
+if [ -x "$(command -v nvim)" ]; then
+  alias vi="nvim" # Use Neovim for vi (vim without it)
+elif [ -x "$(command -v vim)" ]; then alias vi="vim"
 fi
 
 # Replace cat with bat
