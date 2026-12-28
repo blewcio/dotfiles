@@ -168,10 +168,18 @@ done | sort -rn | head -5 | while read -r kb path; do
   printf "  %-34s %10s\n" "${path/#$HOME/~}" "$(human "$kb")"
 done
 
-if has docker; then
+# Read-only; Podman is preferred, Docker is reported when Podman is missing or not running
+if has podman && usage=$(podman system df 2>/dev/null); then
+  echo ""
+  echo "Podman (not cleaned):"
+  printf '%s\n' "$usage" | sed 's/^/  /'
+elif has docker; then
   echo ""
   echo "Docker (not cleaned; 'docker system prune' would remove stopped containers):"
   docker system df 2>/dev/null | sed 's/^/  /'
+elif has podman; then
+  echo ""
+  echo "Podman: no usage report (on macOS start the machine: podman machine start)"
 fi
 
 echo ""

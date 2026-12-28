@@ -6,6 +6,8 @@ esac
 
 # Internal: conditional helper for Antidote (used in zsh_plugins.txt)
 is-macos() { [[ "$OSTYPE" == darwin* ]]; }
+# Internal: conditional helper for Antidote (used in zsh_plugins.txt)
+has-docker() { command -v docker >/dev/null 2>&1; }
 
 # Add sbin and bin in $HOME to $PATH (only if not already present)
 _add_to_path() {
@@ -15,6 +17,7 @@ _add_to_path() {
   esac
 }
 
+_add_to_path "$HOME/.local/bin" # uv tools
 _add_to_path "$HOME/bin"
 _add_to_path "$HOME/sbin"
 _add_to_path "$HOME/.cargo/bin"

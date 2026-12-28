@@ -58,11 +58,11 @@ ohmyzsh/ohmyzsh path:plugins/extract
 
 # Docker plugin - aliases and completions for docker
 # Shortcuts: dps (ps), dex (exec), dlog (logs), drit (run -it), etc.
-ohmyzsh/ohmyzsh path:plugins/docker
+ohmyzsh/ohmyzsh path:plugins/docker conditional:has-docker
 
 # Docker Compose plugin - aliases for docker-compose
 # Shortcuts: dco (docker-compose), dcup (up), dcdown (down), dclogs (logs), etc.
-ohmyzsh/ohmyzsh path:plugins/docker-compose
+ohmyzsh/ohmyzsh path:plugins/docker-compose conditional:has-docker
 
 # Colored man pages - colorizes man pages for better readability
 # Automatically applies colors when viewing man pages

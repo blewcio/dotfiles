@@ -183,6 +183,7 @@ Browse interactively in the shell: `cmds` (everything), `aliases` (own aliases),
 | `fzf_fasd_last_file_dir` | cd into the directory of a recently used file picked with fasd + fzf (alias: jf) |
 | `fzf_fasd_open` | Open the given file, or search recently used files with fasd + fzf (alias: o) |
 | `fzf_fasd_recent_dir` | cd into the given dir, or search recently used dirs with fasd + fzf (alias: j) |
+| `has-docker` | Internal: conditional helper for Antidote (used in zsh_plugins.txt) |
 | `is-macos` | Internal: conditional helper for Antidote (used in zsh_plugins.txt) |
 | `select-backward-char` | Internal: Shift+Left key widget, select backward by character |
 | `select-backward-word` | Internal: Shift+Alt+Left key widget, select backward by word |
