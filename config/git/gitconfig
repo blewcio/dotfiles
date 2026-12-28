@@ -11,18 +11,29 @@
 	side-by-side = true
 
 [core]
-  pager = delta
+  pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
   excludesfile = ~/.gitignore_global
   hooksPath = ~/dotfiles/config/git/hooks
 
 [interactive]
-  diffFilter = delta --color-only
-
+  diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
+[init]
+  defaultBranch = main
 [merge]
-  conflictstyle = diff3
-
+  conflictStyle = zdiff3
 [diff]
+  algorithm = histogram
   colorMoved = default
+[fetch]
+  prune = true
+[push]
+  autoSetupRemote = true
+[branch]
+  sort = -committerdate
+[rebase]
+  autoSquash = true
+[rerere]
+  enabled = true
 
 # Safe cross-platform default (in-memory only, never plaintext ~/.git-credentials).
 # deploy.sh overrides this with osxkeychain on macOS via ~/.gitconfig.local.

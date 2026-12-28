@@ -14,6 +14,20 @@ if [ -n "$added" ]; then
   fi
 fi
 
+# Broader ruleset on top of the patterns above, when gitleaks is installed; findings are redacted.
+# Releases before 8.19 (Debian) only know `protect`.
+if command -v gitleaks >/dev/null 2>&1; then
+  if gitleaks git --help 2>/dev/null | grep -q -- '--staged'; then
+    scan=git
+  else
+    scan=protect
+  fi
+  if ! gitleaks "$scan" --staged --redact --no-banner --verbose; then
+    echo "pre-commit: gitleaks blocked the commit (use --no-verify if false positive)." >&2
+    exit 1
+  fi
+fi
+
 toplevel="$(git rev-parse --show-toplevel 2>/dev/null || true)"
 if [ -n "$toplevel" ] && [ -x "$toplevel/.githooks/pre-commit" ]; then
   "$toplevel/.githooks/pre-commit" "$@"
