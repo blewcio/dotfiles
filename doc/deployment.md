@@ -21,7 +21,7 @@ Any failed required step or conflict gives a nonzero exit.
 
 **Linux order:** APT packages first (the downloads need `curl`), then the offer to make zsh the login shell, the tools below, and pinned `herdr` and `uv` releases. A fresh Debian/Ubuntu needs only `git` and `sudo` (see [platforms.md](platforms.md)).
 
-**Provisioning:** submodules at their recorded revisions ([submodules.md](submodules.md)), Antidote, `bin/fasd` (pinned commit, SHA-256 verified), TPM, then `mac/mac-install.sh`, iTerm2 integration and colours, fzf bindings or `linux/linux-install.sh`, then the tools that need those packages (ble.sh on Linux + bash, needs `gawk`; VisiData with `xlrd`/`openpyxl` as a uv tool), then herdr integrations and Vundle (only once the Vim config is deployed). Downloads go to a unique temp dir and replace the destination only when complete; installers are never piped into a shell. Only fasd has a published checksum; the others rely on HTTPS and a content check. Without prompts, packages are not installed.
+**Provisioning:** submodules at their recorded revisions ([submodules.md](submodules.md)), Antidote, `bin/fasd` (pinned commit, SHA-256 verified), TPM, then `mac/mac-install.sh`, iTerm2 integration and colours, fzf bindings or `linux/linux-install.sh`, then the tools that need those packages (ble.sh on Linux + bash, needs `gawk`; VisiData with `xlrd`/`openpyxl` as a uv tool), then herdr integrations and Vim plugins (only once the Vim config is deployed: runs `:PluginInstall` when `.vim/bundle/` has nothing but Vundle; clones Vundle only if its nested submodule is missing). Downloads go to a unique temp dir and replace the destination only when complete; installers are never piped into a shell. Only fasd has a published checksum; the others rely on HTTPS and a content check. Without prompts, packages are not installed.
 
 ## Backups and restore
 
@@ -66,7 +66,7 @@ Nothing is overwritten without a copy; if the backup or its manifest cannot be w
 
 ## `./update.sh`
 
-Updates what `deploy.sh` installed: submodules to their recorded revisions (then the bat cache), Antidote plugins (through `zsh`, so it works from Bash), ble.sh, TPM and Vundle (`git pull --ff-only`), Neovim plugins, the VisiData uv tool (not with `--no-packages`; topgrade upgrades all uv tools) and on macOS the iTerm2 shell integration. Exits 1 if anything failed.
+Updates what `deploy.sh` installed: submodules to their recorded revisions (then the bat cache), Antidote plugins (through `zsh`, so it works from Bash), ble.sh, TPM and a standalone Vundle clone (`git pull --ff-only`; the vim-config submodule copy follows its recorded revision), Neovim plugins, the VisiData uv tool (not with `--no-packages`; topgrade upgrades all uv tools) and on macOS the iTerm2 shell integration. Exits 1 if anything failed.
 
 | Flag | Does |
 | --- | --- |

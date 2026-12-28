@@ -287,6 +287,15 @@ deploy_config() {
 # Provisioning: after config deployment
 # ============================================
 
+# True if the bundle dir holds any plugin besides Vundle itself
+has_vim_plugins() {
+  local p
+  for p in "$1"/*/; do
+    [ -d "$p" ] && [ "$(basename "$p")" != Vundle.vim ] && return 0
+  done
+  return 1
+}
+
 provision_post() {
   local entry agent agent_dir vim_dir="$DOTFILES_DIR/vim-config/.vim"
   local vundle="$vim_dir/bundle/Vundle.vim"
@@ -309,11 +318,16 @@ provision_post() {
     # vim reads the config in HOME: only run it against ours
     if ! { [ "$HOME/.vim" -ef "$vim_dir" ] && [ "$HOME/.vimrc" -ef "$DOTFILES_DIR/vim-config/.vimrc" ]; }; then
       ld_skip "vim plugins: vim config is not deployed (run deploy.sh --apply first)"
-    elif [ -d "$vundle" ]; then
+    elif [ -e "$vundle/.git" ] && has_vim_plugins "$vim_dir/bundle"; then
       ld_ok
     else
-      git_tool Vundle "$vundle" https://github.com/VundleVim/Vundle.vim.git
-      if [ -d "$vundle" ] && command -v vim >/dev/null 2>&1 && [ "$LD_INTERACTIVE" = 1 ]; then
+      # Vundle is a nested submodule of vim-config (initialised by provision_tools); clone it
+      # only as a fallback. An empty dir is an uninitialised submodule, not a checkout.
+      if [ ! -e "$vundle/.git" ]; then
+        rmdir "$vundle" 2>/dev/null
+        git_tool Vundle "$vundle" https://github.com/VundleVim/Vundle.vim.git
+      fi
+      if [ -e "$vundle/.git" ] && command -v vim >/dev/null 2>&1 && [ "$LD_INTERACTIVE" = 1 ]; then
         vim +PluginInstall +qall || ld_fail "vim PluginInstall failed"
       else
         ld_skip "vim plugins: run :PluginInstall manually"

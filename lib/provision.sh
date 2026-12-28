@@ -199,8 +199,19 @@ pv_blesh_install() {
 }
 
 # pv_submodule repo path required|optional
-# Bring a submodule to the revision recorded in the repo without ever discarding local work.
+# Bring a submodule, then its nested submodules (e.g. Vundle in vim-config), to the revision
+# recorded in the repo without ever discarding local work.
 pv_submodule() {
+  local repo="$1" path="$2" need="$3" sub="$1/$2" nested
+  pv_submodule_one "$repo" "$path" "$need"
+  [ -e "$sub/.git" ] || return 0
+  # Recurse per path instead of `update --recursive` so nested checkouts get the same safety checks
+  git -C "$sub" ls-files -s | awk '$1 == "160000" {print $4}' | while IFS= read -r nested; do
+    pv_submodule "$sub" "$nested" "$need"
+  done
+}
+
+pv_submodule_one() {
   local repo="$1" path="$2" need="$3" sub="$1/$2" recorded head report=ld_fail
   [ "$need" = optional ] && report=ld_skip
   if [ ! -e "$repo/.git" ]; then

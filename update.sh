@@ -110,6 +110,7 @@ if [ -d "$HOME/.tmux/plugins/tpm" ]; then
   run "tmux plugin manager" git -C "$HOME/.tmux/plugins/tpm" pull --ff-only --quiet
 fi
 
+# Only a standalone clone (.git dir); the vim-config submodule copy (.git file) is pinned above
 if [ -d "$HOME/.vim/bundle/Vundle.vim/.git" ]; then
   run "Vundle" git -C "$HOME/.vim/bundle/Vundle.vim" pull --ff-only --quiet
 fi
