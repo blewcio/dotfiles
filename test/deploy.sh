@@ -42,7 +42,10 @@ new() {
   os=Darwin
   mkdir -p "$df" "$stubs" "$box/tmp"
   : >"$log"
-  cp -R "$repo/deploy.sh" "$repo/update.sh" "$repo/lib" "$repo/bin" "$repo/ai" "$df/"
+  cp -R "$repo/deploy.sh" "$repo/update.sh" "$repo/lib" "$repo/ai" "$df/"
+  # Model a fresh clone even when the live checkout has already installed bin/fasd.
+  mkdir -p "$df/bin"
+  cp "$repo/bin/link-skills" "$repo/bin/copilot-agent-models" "$df/bin/"
   mkdir -p "$df/config" "$df/private" "$df/vim-config/.vim" "$df/vim-config/nvim" \
     "$df/config/bat/themes/themes" "$df/config/btop/themes/themes" "$df/config/delta/themes" \
     "$df/config/yazi/themes/themes/mocha"
