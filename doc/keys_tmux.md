@@ -50,7 +50,7 @@
 | `Prefix+C-t` | tmux-fzf menu, including session actions such as kill |
 | `ta [name]` | Attach or switch to a session from the shell (fzf pick without a name) |
 | `tn [name]` | Create a session named after the current directory or the given name |
-| `tm-dev` | Start the "dev" layout (git status, vim, shell) |
+| `tm-dev` | Start the "dev" layout (git status, editor, shell) |
 
 Picker: `●` marks running sessions (listed first, then by zoxide score), preview shows git log/status or the README. Project directories come from `TMUX_PROJECT_DIRS` in `private/shell.d/private.sh` (`:N` = N levels deep, `:0` = the directory itself). New sessions can get a layout from `config/tmux/sessions/` (see its README).
 
@@ -72,7 +72,7 @@ Use a different prefix in the remote `~/.tmux.conf` (for example `C-b`), or skip
 | `Prefix+C-h` / `Prefix+C-l` | Previous / next window (repeatable) |
 | `Prefix+C-^` | Toggle between last active windows |
 | `Prefix+w` or `Prefix+C-w` | Choose tree (window/session selector) |
-| `Prefix+D` | Open TODO.md in new window |
+| `Prefix+D` | New window editing `TODO.md` here, else `~/TODOs.md` |
 
 ## Pane Management
 
@@ -106,7 +106,7 @@ Use a different prefix in the remote `~/.tmux.conf` (for example `C-b`), or skip
 
 | Key | Action | Plugin |
 |-----|--------|--------|
-| `Prefix+e` | Open cheat sheet | Custom script |
+| `Prefix+e` | Ask cheat.sh, answer in a new window | Custom script |
 | `Prefix+f` | Jump to text (easymotion-like) | tmux-jump |
 | `Prefix+C-f` | Session switcher (fzf popup) | Custom script |
 | `Prefix+C-p` | Project sessionizer | Custom script |

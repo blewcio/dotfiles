@@ -1,56 +1,19 @@
-# Keybindings Analysis - Inconsistencies Found
+# Shell keybindings: where they are set
 
-## Critical Inconsistencies Between Cheat Sheet and Actual Config
+Audit of [keys_terminal.md](keys_terminal.md) against the configuration. Update both when a binding changes.
 
-### Custom Keybindings (Modified from defaults)
+| Bindings | Set in |
+| --- | --- |
+| `A-b` `A-f` `A-d` `A-Left` `A-Right` `A-k`, German key remaps (zsh) | `shell.d/inputrc.sh` (`_bind_custom_keys`) |
+| `A-k`, `A--`, German key remaps (bash) | `shell.d/inputrc.sh` (`bind`) |
+| `C-r` `C-t` `A-c`, `Up`/`Down`, `C-x C-e`, `C-x C-v`, `A--` (zsh) | `shellrc.sh` (`_bind_plugin_keys`) |
+| `Shift`+arrows, `Shift+Alt`+arrows (zsh) | `shellrc.sh` (`_bind_selection_keys`) |
+| `C-s` (zsh) | `shellrc.sh` |
+| fzf popup keys (`C-/` `C-a` `C-d` `C-u`, `C-y` in history) | `shell.d/exports.sh` |
+| `C-x C-v` (bash with ble.sh) | `shellrc.sh` (`ble-bind`) |
 
-| Key | Cheat Sheet Says | Actual Config | File:Line |
-|-----|-----------------|---------------|-----------|
-| **A-h** | `cd $HOME` | **UNBOUND** (was `backward-word`) | inputrc.sh:21,61 (commented) |
-| **A-l** | `la` | **UNBOUND** (was `forward-word`) | inputrc.sh:22,62 (commented) |
-| **A-a** | `cd -` | **NOT CONFIGURED** | - |
-| **A-.** | `cd ..` | ✓ CORRECT `cd ..` | inputrc.sh:25,57 |
-| **A-c** | `fzf based cd` | ✓ CORRECT (from fzf) | - |
-| **A-i** | `fzf search of a file` | ✓ CORRECT (from fzf) | - |
-| **C-k** | `(now a-k) Delete forward...` | ✓ CORRECT (rebound to A-k) | inputrc.sh:29,66 |
-| **C-r** | `Research command history` | `fzf-history-widget` (in zsh with autocomplete) | shellrc.sh:130 |
+## Differences between bash and zsh
 
-### Missing from Cheat Sheet (but configured)
-
-**ZSH Text Selection (Shift+Arrow keys):**
-- `Shift+Left` - Select backward by character (shellrc.sh:134)
-- `Shift+Right` - Select forward by character (shellrc.sh:135)
-- `Shift+Up` - Select entire line (shellrc.sh:136)
-- `Shift+Down` - Deselect region (shellrc.sh:137)
-- `Shift+Alt+Left` - Select backward by word (shellrc.sh:138)
-- `Shift+Alt+Right` - Select forward by word (shellrc.sh:139)
-
-**FZF Keybindings (zsh):**
-- `C-t` - fzf file widget (shellrc.sh:156)
-- Tab completion with menu-complete (shellrc.sh:127)
-
-**Other Custom:**
-- `A-*` - Execute `ls` (inputrc.sh:23,55)
-- German keyboard character remappings (ß, ü, ö, ä, etc.)
-
-### Standard Terminal Keybindings (Verified Correct)
-
-✓ All standard readline/emacs keybindings in your cheat sheet are correct:
-- Navigation: C-a, C-e, C-f, C-b, A-f, A-b
-- Deletion: C-u, C-d, C-h, C-w, A-d
-- Editing: C-t, A-t, C-_
-- Clipboard: C-y, A-y
-- Process: C-c, C-z, C-d, C-l
-- History: C-p, C-n, C-g
-- Shortcuts: !!, !$, !^, A-.
-
-## Summary
-
-**Major Issues:**
-1. **A-h** and **A-l** have been unbound (previously were word navigation, not filesystem ops as documented)
-2. **A-a** is not actually configured anywhere in your dotfiles
-3. Missing documentation for Shift+Arrow text selection (zsh only)
-4. C-r behavior differs slightly in zsh with autocomplete plugin
-
-**Recommendation:**
-Update keys_terminal.txt to reflect actual configuration, especially the A-h and A-l bindings.
+- Text selection, custom `A-Left`/`A-Right` and the vi mode toggle are zsh only.
+- `C-x C-v` edits the command in `$EDITOR` only with ble.sh; plain readline shows the bash version.
+- `C-y` copies only inside the fzf history search; at the prompt it pastes erased text.

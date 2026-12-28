@@ -102,7 +102,8 @@ dotfiles/
 │   ├── func_docs.sh       # Command discovery: cmds, aliases, funcs, fhelp
 │   ├── func_pictures.sh   # Picture/EXIF helpers
 │   ├── func_video.sh      # Video helpers
-│   ├── keys.sh            # Key bindings
+│   ├── inputrc.sh         # Key bindings and German key remaps
+│   ├── keys.sh            # Keybinding cheat sheet viewers
 │   └── private.sh         # Local-only overrides (gitignored)
 ├── config/                # Application configurations
 │   ├── git/               # Git config with delta pager
@@ -135,20 +136,25 @@ dotfiles/
 - Prefix: `Ctrl-Space`
 - Vim-style navigation (`hjkl`)
 - Smart pane switching with vim integration
-- Plugins: resurrect, continuum, sessionx, catppuccin theme
-- Cheat sheet: `prefix + e`
+- Plugins: resurrect, continuum, tmux-fzf, extrakto, catppuccin theme
+- Cheat sheet: `keys_tmux` in the shell; `prefix + e` asks cheat.sh
 
 ### Modern CLI Tools
 
-The following modern alternatives are configured and aliased:
+The following modern tools are aliased or set up:
 - `bat` → `cat` (syntax highlighting)
 - `eza` → `ls` (git integration, icons)
 - `delta` → git diff pager
-- `ripgrep` → `grep`
-- `fd` → `find`
-- `dust` → `du`
-- `duf` → `df`
-- `zoxide` → `cd` (smart directory jumping)
+- `procs` → `pgrep`
+- `dust` (largest entries last)
+- `ripgrep`, `fd` (configured; used by their own names)
+- `zoxide` → `z` (smart directory jumping)
+
+## Editor and base directories
+
+`EDITOR`/`VISUAL` you set yourself are kept; otherwise nvim, then vim, then vi.
+`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` default to the standard
+locations unless already set. Deployment links into `~/.config` regardless.
 
 ## Custom Commands
 
@@ -255,7 +261,7 @@ The repository supports a private git submodule for sensitive configurations:
 
 - The script is idempotent - safe to run multiple times
 - Git configuration includes user name/email - update as needed
-- Vim config uses separate repository at `~/vim-config`
+- Vim/Neovim config is the `vim-config` submodule
 - Some operations require user confirmation (package installation, etc.)
 
 ## Requirements

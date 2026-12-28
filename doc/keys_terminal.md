@@ -10,7 +10,7 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 | `C-e` | Jump to end of line | Default |
 | `C-f` / `C-b` | Move forward / backward 1 character | Default |
 | `A-f` / `A-b` | Move forward / backward one word | Default |
-| `A-Right` / `A-Left` | Move forward / backward one word | Custom |
+| `A-Right` / `A-Left` | Move forward / backward one word | Custom (zsh) |
 | `C-Right` / `C-Left` | Move forward / backward one word | Default |
 
 ## Text Selection (zsh only)
@@ -30,7 +30,7 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 | `C-u` | Delete entire line | |
 | `C-w` | Delete 1 word before cursor | |
 | `A-d` | Delete 1 word forward | |
-| `A-k` | Delete forward to end of line | **Remapped from C-k** (C-k used for tmux) |
+| `A-k` | Delete forward to end of line | Custom; added next to the default `C-k` |
 | `C-d` | Delete 1 character forward | On an empty line: log out |
 | `C-h` | Delete 1 character backward | |
 | `A-t` | Swap words | |
@@ -51,7 +51,7 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 
 | Key | Action | Source |
 |-----|--------|--------|
-| `C-r` | Fuzzy search command history | fzf |
+| `C-r` | Fuzzy search command history (`C-/` preview, `C-y` copy) | fzf |
 | `Up` / `Down` | History search on the text already typed | history-substring-search |
 | `A-p` / `A-n` | History search backward / forward by typed prefix | Default |
 | `C-p` / `C-n` | Previous / next history entry | Default |
@@ -84,8 +84,8 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 
 | Key | Action | Source |
 |-----|--------|--------|
-| `C-x C-e` | Edit command line in vim (`$EDITOR`); save and quit to run it | Custom (bash: Default) |
-| `C-x C-v` | Toggle vi key bindings on and off (Esc for normal mode) | Custom (bash: edit in `$EDITOR`) |
+| `C-x C-e` | Edit the command line in `$EDITOR` (nvim, else vim/vi); save and quit to run it | Custom (bash: Default) |
+| `C-x C-v` | zsh: toggle vi key bindings (Esc for normal mode). bash with ble.sh: edit in `$EDITOR` | Custom |
 
 ## Command Shortcuts (zsh only)
 
@@ -93,7 +93,7 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 |-----|--------|--------|
 | `Esc Esc` | Put `sudo` in front of the command line | sudo |
 | `Enter` on an empty line | Run `ls -lh .`, or `git status -u .` in a git repo | magic-enter |
-| `A-l` | Run `ls`, keep the current command line | Default |
+| `A-l` | Run `ls` | Oh-My-Zsh |
 | `A-h` | Show the man page of the command being typed | Default |
 | `A-?` | Show where the command being typed comes from | Default |
 
@@ -109,10 +109,12 @@ Keys are for zsh unless marked otherwise. `A-` is Alt/Option, `C-` is Ctrl. Sour
 
 | Command | Action |
 |---------|--------|
-| `v [search]` | Edit recent files with fzf selector |
+| `v [search]` | Edit recent files in `$EDITOR` with fzf selector |
 | `j [search]` | Jump to recent directories with fzf selector |
 | `jf [search]` | Jump to directory containing recent file |
 | `o [search]` | Open recent files in default app |
+
+Cancelling the selector does nothing.
 
 ## German Keyboard Remappings
 
