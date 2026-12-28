@@ -223,7 +223,10 @@ echo -e "${BLUE}Installing APT packages...${NC}"
 echo -e "${YELLOW}This may take several minutes${NC}"
 echo ""
 
-# Install packages with error handling
+# Install packages with error handling; only missing core tools make the script fail
+CORE_PACKAGES=" tmux git curl fzf ripgrep bat fd-find "
+FAILED_PACKAGES=()
+core_failed=0
 for package in "${APT_PACKAGES[@]}"; do
   if dpkg -l | grep -q "^ii  $package "; then
     echo -e "${GREEN}✓${NC} $package already installed"
@@ -233,6 +236,8 @@ for package in "${APT_PACKAGES[@]}"; do
       echo -e "${GREEN}✓${NC} $package installed"
     else
       echo -e "${RED}✗${NC} $package failed (may not be in apt repository)"
+      FAILED_PACKAGES+=("$package")
+      [[ "$CORE_PACKAGES" != *" $package "* ]] || core_failed=1
     fi
   fi
 done
@@ -247,7 +252,7 @@ echo -e "${YELLOW}Additional Manual Installations${NC}"
 echo -e "${YELLOW}================================${NC}"
 echo ""
 
-echo -e "${BLUE}Cargo-based tools (install Rust first: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh):${NC}"
+echo -e "${BLUE}Cargo-based tools (install Rust first, see https://rustup.rs):${NC}"
 echo "  cargo install git-delta        # Syntax highlighting for git"
 echo "  cargo install du-dust          # Disk usage"
 echo "  cargo install bandwhich        # Network monitor (requires root)"
@@ -320,13 +325,18 @@ echo -e "${GREEN}================================${NC}"
 echo -e "${GREEN}Installation Summary${NC}"
 echo -e "${GREEN}================================${NC}"
 echo ""
-echo "✓ APT packages installed"
+if [ "${#FAILED_PACKAGES[@]}" -eq 0 ]; then
+  echo "✓ APT packages installed"
+else
+  echo "✗ APT packages not installed: ${FAILED_PACKAGES[*]}"
+fi
 echo "! Review manual installation instructions above"
 echo "! Some tools require Rust (cargo) or Python (pip3)"
 echo ""
 echo "Next steps:"
-echo "  1. Install Rust: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+echo "  1. Install Rust: download the installer from https://rustup.rs, inspect it, then run it"
 echo "  2. Install cargo-based tools listed above"
 echo "  3. Create symlinks for batcat → bat and fdfind → fd"
 echo "  4. Run your dotfiles deployment: ~/dotfiles/deploy.sh"
 echo ""
+exit "$core_failed"

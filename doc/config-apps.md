@@ -1,6 +1,6 @@
 # Application configs (`config/`)
 
-One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployment.md](deployment.md)). New tool: add `config/<app>/`, a symlink line in `deploy.sh`, and a row here.
+One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployment.md](deployment.md)). New tool: add `config/<app>/`, an `ld_link` line in `lib/manifest.sh`, and a row here.
 
 | Dir | Tool / purpose | Notes |
 | --- | --- | --- |
@@ -15,10 +15,10 @@ One subdirectory per tool, symlinked into place by `deploy.sh` (map in [deployme
 | `lazygit/` | `config.yml` | macOS path is `~/Library/Application Support/lazygit/` |
 | `mc/` | `mc.keymap` | Midnight Commander keys |
 | `pet/` | `snippet.toml` | CLI snippet manager |
-| `topgrade/` | `topgrade.toml` → `~/.config/topgrade.toml` | Updates OS, brew casks, mas, npm, uv, Claude Code etc. in one run. Disables steps `update.sh` already covers (shell, tmux, vim, pip3, git_repos) and runs `update.sh --no-packages` as a custom command. `brew_formula` is disabled because topgrade only detects brew in `/opt/homebrew` or `/usr/local`; a pre-command upgrades formulae instead. `uv` is disabled because `uv self update` fails for a brew-installed uv; a custom command runs `uv tool upgrade --all`. Used by the `housekeeping` alias |
+| `topgrade/` | `topgrade.toml` → `~/.config/topgrade.toml` | Updates OS, brew casks, mas, npm, uv, Claude Code etc. in one run. Disables steps `update.sh` already covers (shell, tmux, vim, pip3, git_repos) and runs `update.sh --no-packages` as a custom command. `brew_formula` is disabled because topgrade only detects brew in `/opt/homebrew` or `/usr/local`; a pre-command upgrades formulae instead. `uv` is disabled because `uv self update` fails for a brew-installed uv; a custom command runs `uv tool upgrade --all`. `cleanup = false` and the formula pre-command disables Homebrew's auto-cleanup/autoremove: `sys-cleanup` owns cleanup. Used by the `housekeeping` alias, which runs `sys-cleanup` only if topgrade succeeded |
 | `visidata/` | `visidatarc` | Needs `xlrd`/`openpyxl` for Excel |
 | `iterm/` | iTerm2 profile and Catppuccin colours | `catppuccin-mocha.itermcolors` is downloaded by `deploy.sh`; import it manually in iTerm2 |
-| `claude_desktop/` | `claude_desktop_config.json` | Public Claude Desktop MCP config (Context7) → `~/Library/Application Support/Claude/` (macOS) or `~/.config/Claude/` (Linux) |
+| `claude_desktop/` | `claude_desktop_config.json` | Public Claude Desktop MCP config (Context7) → `~/Library/Application Support/Claude/` (macOS) or `~/.config/claude/` (Linux) |
 | `opencode/` | `opencode.json` | OpenCode config (GitHub Copilot model + Context7 MCP; keep private LAN endpoints out of public config) |
 | `obsidian/` | `plugins.txt`, `vault-template/` | Standard vault template; see below |
 

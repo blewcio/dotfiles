@@ -11,7 +11,8 @@ The repo has 6 submodules (`.gitmodules`). After cloning run `git submodule upda
 ## Notes
 
 - `private` may be inaccessible to others; `deploy.sh` skips it gracefully. Setup from scratch: `PRIVATE_SETUP.md`. **Never commit secrets** to the public repo; put them in `private`. `shell.d/private.sh` (gitignored) is only for local tweaks that shouldn't be tracked anywhere.
-- `update.sh` runs `git submodule update --remote --merge`, then rebuilds the bat cache.
+- `deploy.sh` provisioning and `update.sh` only move submodules forward to the **recorded** revision; dirty checkouts and local commits are kept.
+- Upstream upgrades are opt-in: `update.sh --remote-public` / `--remote-private` (fast-forward only; dirty checkouts are refused). Commit the new pointer to keep it.
 - The main Neovim config is in the separate `vim-config` repo, not here (`config/nvim` doesn't exist).
 - Submodule changes need a commit in the submodule first, then one in this repo to bump the pointer.
 - Never put content from `private/` into public docs (e.g. `COMMANDS.md` excludes it).

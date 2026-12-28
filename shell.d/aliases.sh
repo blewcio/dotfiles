@@ -189,7 +189,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 # Housekeeping: update everything with topgrade, then clean caches, old logs and the trash
-alias housekeeping='topgrade; sys-cleanup --apply' # Update all software (topgrade), then clean caches, old logs and trash
+alias housekeeping='topgrade && sys-cleanup --apply' # Update all software (topgrade), then on success clean caches, old logs and trash
 
 # Print each PATH entry on a separate line
 alias path='echo -e ${PATH//:/\\n}' # Print each PATH entry on a separate line

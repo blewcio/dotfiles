@@ -5,6 +5,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOTFILES_DIR="$(dirname "$SCRIPT_DIR")"
+status=0
 
 # ============================================
 # apt Packages (Debian/Ubuntu)
@@ -30,15 +31,15 @@ if command -v apt-get >/dev/null 2>&1; then
     if [ "$choice" = "1" ]; then
       echo "Installing basic Linux packages..."
       packages="tmux bat glow vim fzf fasd eza pixz lbzip2 rsync ripgrep zoxide wget qemu-guest-agent fd-find git btop iperf iperf3 nfs-common bash-completion"
-      sudo apt install -y $packages
+      sudo apt install -y $packages || status=1
     elif [ "$choice" = "2" ]; then
       echo "Running comprehensive package installation..."
       if [ -f "$DOTFILES_DIR/linux/debian-packages.sh" ]; then
-        sudo bash "$DOTFILES_DIR/linux/debian-packages.sh" --minimal
+        sudo bash "$DOTFILES_DIR/linux/debian-packages.sh" --minimal || status=1
       else
         echo "debian-packages.sh not found. Using basic installation..."
         packages="tmux bat glow vim fzf fasd eza pixz lbzip2 rsync ripgrep zoxide wget qemu-guest-agent fd-find git btop iperf iperf3 nfs-common bash-completion"
-        sudo apt install -y $packages
+        sudo apt install -y $packages || status=1
       fi
     else
       echo "Skipping Linux package installation"
@@ -61,11 +62,11 @@ if ! command -v tldr >/dev/null 2>&1; then
     # Try pip3 first (most reliable cross-platform method)
     if command -v pip3 >/dev/null 2>&1; then
       echo "Installing tldr via pip3..."
-      pip3 install --user tldr
+      pip3 install --user tldr || status=1
     # Try cargo (Rust) for tealdeer (faster implementation)
     elif command -v cargo >/dev/null 2>&1; then
       echo "Installing tealdeer (Rust tldr client) via cargo..."
-      cargo install tealdeer
+      cargo install tealdeer || status=1
       # Create tldr symlink if tealdeer was installed
       if command -v tealdeer >/dev/null 2>&1; then
         mkdir -p ~/.local/bin
@@ -79,3 +80,5 @@ if ! command -v tldr >/dev/null 2>&1; then
 else
   echo "tldr already installed - skipping"
 fi
+
+exit "$status"

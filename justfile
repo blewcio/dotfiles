@@ -11,21 +11,25 @@ lint:
       bash -n "$f"
       zsh -n "$f"
     done
-    scripts=(bin/clip-copy test/run.sh test/benchmark.sh)
-    for f in "${scripts[@]}" deploy.sh update.sh; do bash -n "$f"; done
+    scripts=(bin/clip-copy bin/link-skills deploy.sh update.sh lib/*.sh test/run.sh test/deploy.sh test/benchmark.sh)
+    for f in "${scripts[@]}" linux/*.sh; do bash -n "$f"; done
     if command -v shellcheck >/dev/null; then
-      shellcheck --severity=warning "${scripts[@]}"
+      shellcheck -x --severity=warning "${scripts[@]}"
     else
       echo "shellcheck not installed: skipped"
     fi
 
-# Run the isolated shell regression tests (through Bats when installed)
+# Run the isolated shell and deployment tests (through Bats when installed)
 test:
     #!/usr/bin/env bash
+    set -e
     if command -v bats >/dev/null; then
-      bats test/shell.bats
+      bats test/shell.bats test/deploy.bats
     else
-      test/run.sh
+      status=0
+      test/run.sh || status=1
+      test/deploy.sh || status=1
+      exit "$status"
     fi
 
 # Time Bash and Zsh startup in a throwaway HOME

@@ -15,15 +15,15 @@ pre_sudo = true
 #   the "uv tools" command below upgrades the tools, sys-cleanup prunes the cache
 disable = ["shell", "tmux", "vim", "pip3", "git_repos", "brew_formula", "uv"]
 
-# Let the update tools remove their own old versions and caches (brew cleanup, uv cache prune, ...)
-cleanup = true
+# sys-cleanup owns cleanup: `housekeeping` runs it only after every upgrade succeeded
+cleanup = false
 
 # Only notify when something went wrong
 notify_end = "on_failure"
 
 [pre_commands]
 # Run before the cask step so `brew update` has refreshed the taps
-"Homebrew formulae" = "if command -v brew >/dev/null 2>&1; then brew update && brew upgrade --formula && brew autoremove; fi"
+"Homebrew formulae" = "if command -v brew >/dev/null 2>&1; then brew update && HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_AUTOREMOVE=1 brew upgrade --formula; fi"
 
 [commands]
 "uv tools" = "if command -v uv >/dev/null 2>&1; then uv tool upgrade --all; fi"
