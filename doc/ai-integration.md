@@ -36,7 +36,7 @@ Needed as a separate script because skills merge from two sources (tracked `ai/s
 
 ## `bin/ai-lint`
 
-Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). Global git hooks (`config/git/hooks/`) block staged secrets and strip AI `Co-Authored-By:` trailers across all repos, then chain into `.githooks/pre-commit`, which runs `bin/ai-lint --strict` automatically for every `git commit` that touches `ai/`, `private/ai/`, `bin/ai-lint`, `bin/link-skills`, or `bin/copilot-agent-models`, whoever commits (terminal, IDE or agent). It is skipped by `--no-verify` and by plumbing commands like `git commit-tree`; it lints the working tree, not only staged content. It checks:
+Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails on warnings). Global git hooks (`config/git/hooks/`) block staged secrets and strip AI `Co-Authored-By:` trailers across all repos, then chain into `.githooks/pre-commit`, which runs `bin/ai-lint --strict` automatically for every `git commit` that touches `ai/`, the `private` submodule pointer (covers `private/ai/`; commits inside `private` itself are not linted), `bin/ai-lint`, `bin/link-skills`, or `bin/copilot-agent-models`, whoever commits (terminal, IDE or agent). It is skipped by `--no-verify` and by plumbing commands like `git commit-tree`; it lints the working tree, not only staged content. It checks:
 
 - skills are flat and `name:` equals the dir;
 - descriptions exist, stay short and say when to use the skill;
