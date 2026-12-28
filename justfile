@@ -11,7 +11,7 @@ lint:
       bash -n "$f"
       zsh -n "$f"
     done
-    scripts=(bin/clip-copy bin/link-skills deploy.sh update.sh lib/*.sh test/run.sh test/deploy.sh test/benchmark.sh)
+    scripts=(bin/clip-copy bin/link-skills deploy.sh update.sh lib/*.sh config/git/hooks/pre-commit linux/debian-packages.sh test/run.sh test/deploy.sh test/tools.sh test/benchmark.sh)
     for f in "${scripts[@]}" linux/*.sh; do bash -n "$f"; done
     if command -v shellcheck >/dev/null; then
       shellcheck -x --severity=warning "${scripts[@]}"
@@ -24,11 +24,12 @@ test:
     #!/usr/bin/env bash
     set -e
     if command -v bats >/dev/null; then
-      bats test/shell.bats test/deploy.bats
+      bats test/shell.bats test/deploy.bats test/tools.bats
     else
       status=0
       test/run.sh || status=1
       test/deploy.sh || status=1
+      test/tools.sh || status=1
       exit "$status"
     fi
 
@@ -39,7 +40,7 @@ benchmark runs="20":
 # Report which tools used by the shell config and tests are available
 doctor:
     #!/usr/bin/env bash
-    for tool in bash zsh git fzf fd rg bat eza tmux zoxide fasd direnv glow just bats shellcheck; do
+    for tool in bash zsh git fzf fd rg bat eza tmux zoxide fasd direnv glow delta gitleaks uv podman just bats shellcheck; do
       if path=$(command -v "$tool"); then
         printf 'ok       %-10s %s\n' "$tool" "$path"
       else

@@ -14,7 +14,7 @@ Groups present (for orientation only): `tmux-*` (session helpers), `obsidian-*` 
 
 ### Housekeeping (`sys-cleanup`, `housekeeping`)
 
-`housekeeping` runs `topgrade` (updates, see [config-apps.md](config-apps.md)) and then `sys-cleanup --apply`. `sys-cleanup` is a dry run by default and only cleans targets that rebuild on demand: brew cache and orphans, npm/uv/pip caches, logs older than 30 days, Xcode DerivedData, and the trash (asks first; on macOS emptied through Finder, so it works without Full Disk Access). It deliberately never touches `~/Downloads`, app caches in `~/Library/Caches`/`~/.cache` (only listed), Docker data (`docker system prune` would delete stopped containers such as the one `docker-backup` saves) or Time Machine snapshots.
+`housekeeping` runs `topgrade` (updates, see [config-apps.md](config-apps.md)) and then `sys-cleanup --apply`. `sys-cleanup` is a dry run by default and only cleans targets that rebuild on demand: brew cache and orphans, npm/uv/pip caches, logs older than 30 days, Xcode DerivedData, and the trash (asks first; on macOS emptied through Finder, so it works without Full Disk Access). It only reports Podman disk usage (Docker when Podman is missing or not running). It deliberately never touches `~/Downloads`, app caches in `~/Library/Caches`/`~/.cache` (only listed), Docker data (`docker system prune` would delete stopped containers such as the one `docker-backup` saves) or Time Machine snapshots.
 
 ## Adding functions and aliases
 
@@ -42,8 +42,8 @@ cmd-index --markdown > doc/COMMANDS.md  # regenerate the cheat sheet (run from ~
 - Shell config: `source ~/dotfiles/shellrc.sh` or `reload`.
 - Commands (`justfile`, run from the repo root; nothing deploys or installs):
   - `just check`: `lint` + `test`; CI runs it on Linux and macOS (`.github/workflows/ci.yml`).
-  - `just lint`: `bash -n`/`zsh -n`, plus ShellCheck (if installed) on the deploy/update scripts, `lib/`, `bin/clip-copy`, `bin/link-skills` and `test/*.sh`.
-  - `just test`: `test/run.sh` (shell) and `test/deploy.sh` (deploy, restore, submodules, update) in throwaway `HOME`s with stub tools; through Bats if installed. Live profiles and `private/` are never loaded.
+  - `just lint`: `bash -n`/`zsh -n`, plus ShellCheck (if installed) on the deploy/update scripts, `lib/`, the global pre-commit hook, `linux/debian-packages.sh`, `bin/clip-copy`, `bin/link-skills` and `test/*.sh`.
+  - `just test`: `test/run.sh` (shell), `test/deploy.sh` (deploy, restore, submodules, update) and `test/tools.sh` (Git config and hooks, VisiData, Linux packages, Podman report, tmux colour) in throwaway `HOME`s with stub tools; through Bats if installed. Live profiles and `private/` are never loaded.
   - `just benchmark [runs]`: median Bash/Zsh startup time, isolated, so plugins and prompt themes are not included.
   - `just doctor`: lists which tools are available.
 - tmux: `prefix+S`. git: changes apply immediately.
