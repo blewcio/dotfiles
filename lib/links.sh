@@ -96,7 +96,7 @@ ld_install() {
   real="$(ld_resolve "$2")"
   [ -f "$src" ] && [ -r "$src" ] && [ ! -d "$real" ] || return 1
   staged="$(mktemp "$real.XXXXXX")" || return 1
-  if [ -f "$real" ]; then cp -p "$real" "$staged"; else chmod =rw "$staged"; fi &&
+  if [ -f "$real" ]; then cp -p "$real" "$staged"; else chmod '=rw' "$staged"; fi &&
     cat "$src" >"$staged" && mv -f "$staged" "$real" && return 0
   rm -f "$staged"
   return 1
@@ -274,7 +274,7 @@ ld_rc_line() {
     ld_fail "$file is a directory or dangling link"
     return 0
   fi
-  [ -e "$file" ] && prior=file
+  [ -e "$file" ] && prior="file"
   if [ "$LD_MODE" != apply ]; then
     ld_changed "would edit" "$file (load shellrc.sh)"
     return 0
@@ -317,7 +317,7 @@ ld_edit() {
 ld_edit_staged() {
   local file="$1" edit="$2" work="$3" prior=none staged="$3/${1##*/}" sum
   if [ -e "$file" ]; then
-    prior=file
+    prior="file"
     cp -p "$file" "$work/original" && cp -p "$file" "$staged" || { ld_fail "cannot read $file"; return 0; }
   fi
   "$edit" "$staged" || return
@@ -398,11 +398,11 @@ ld_restore_state() {
       if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$new" ]; then
         LD_STATE=restore
       elif [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
-        if [ "$prior" = none ]; then LD_STATE=done; else LD_STATE=restore; fi
+        if [ "$prior" = none ]; then LD_STATE="done"; else LD_STATE=restore; fi
       elif { [ "$prior" = symlink ] && [ -L "$dst" ] && [ "$(readlink "$dst")" = "$data" ]; } ||
         { [ "$prior" = file ] && [ ! -L "$dst" ] && cmp -s "$saved" "$dst"; } ||
         { [ "$prior" = dir ] && [ ! -L "$dst" ] && [ -d "$dst" ] && [ ! -e "$saved" ]; }; then
-        LD_STATE=done
+        LD_STATE="done"
       fi
       ;;
     edit)
@@ -410,7 +410,7 @@ ld_restore_state() {
       if [ -f "$dst" ] && [ "$(cksum <"$dst")" = "$new" ] && [ "$(ld_resolve "$dst")" = "$via" ]; then
         LD_STATE=restore
       elif { [ "$prior" = none ] && [ ! -e "$dst" ]; } || { [ "$prior" = file ] && cmp -s "$saved" "$dst"; }; then
-        LD_STATE=done
+        LD_STATE="done"
       fi
       ;;
     mkdir)
@@ -420,17 +420,17 @@ ld_restore_state() {
       elif { [ "$prior" = none ] && [ ! -e "$dst" ]; } ||
         { [ "$prior" = symlink ] && [ -L "$dst" ] && [ "$(readlink "$dst")" = "$data" ]; } ||
         { [ "$prior" = file ] && cmp -s "$saved" "$dst"; }; then
-        LD_STATE=done
+        LD_STATE="done"
       fi
       ;;
     rm)
       if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then LD_STATE=restore
-      elif [ -L "$dst" ] && [ "$(readlink "$dst")" = "$data" ]; then LD_STATE=done; fi
+      elif [ -L "$dst" ] && [ "$(readlink "$dst")" = "$data" ]; then LD_STATE="done"; fi
       ;;
     gitunset) # dst=repo, prior=key, data=value
       local current
       if ! current="$(git -C "$dst" config --local --get "$prior" 2>/dev/null)"; then LD_STATE=restore
-      elif [ "$current" = "$data" ]; then LD_STATE=done; fi
+      elif [ "$current" = "$data" ]; then LD_STATE="done"; fi
       ;;
   esac
   [ "$LD_STATE" = restore ] || return 0

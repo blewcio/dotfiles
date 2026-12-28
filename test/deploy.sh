@@ -460,6 +460,7 @@ test_bad_args() {
     deploy "$@"
     check "rejects '$args'" "2" "$?"
   done
+  # shellcheck disable=SC2010 # the sandbox holds only known names
   check "rejected arguments change nothing" "" "$(ls -A "$home" | grep -v 'dot files')$(cat "$log")"
 }
 

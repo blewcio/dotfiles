@@ -64,7 +64,7 @@ in_shell() {
   env -i HOME="$home" BOX="$box" PATH="$stubs:/usr/bin:/bin" TERM=xterm SHELLRC_LOADED=1 "$@" \
     "${cmd[@]}" -c 'source "$HOME/dotfiles/shellrc.sh" >"$BOX/startup.log" 2>&1
       STARTUP_EDITOR="${EDITOR-}|${VISUAL-}"
-      EDITOR=editor
+      export EDITOR=editor
       '"$snippet" 2>"$box/stderr.log"
 }
 

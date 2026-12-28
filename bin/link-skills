@@ -19,11 +19,11 @@ DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 check=0
 case "${1:-}" in
     "") ;;
-    --check) LD_MODE=plan check=1 ;;
-    --dry-run) LD_MODE=plan ;;
+    --check) export LD_MODE=plan; check=1 ;;
+    --dry-run) export LD_MODE=plan ;;
     *) echo "Usage: link-skills [--check | --dry-run]" >&2; exit 2 ;;
 esac
-LD_INTERACTIVE=0
+export LD_INTERACTIVE=0
 
 echo "Linking skills into $HOME/.claude/skills ..."
 skills_links "$DOTFILES_DIR"
