@@ -2,7 +2,7 @@
 name: critic
 description: Adversarial read-only reviewer for code diffs, specs, architecture plans and security boundaries across any repository. Use before merging a branch, approving a spec, or when Bob asks to challenge, stress-test or review an implementation.
 model: opus
-copilot-model: codex
+# copilot-model: codex
 tools: Read, Grep, Glob, Bash
 ---
 

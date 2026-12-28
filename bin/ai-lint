@@ -136,11 +136,36 @@ def copilot_aliases():
     return set(re.findall(r'"([\w.-]+)":', block.group(1))) if block else None
 
 
+def check_yaml_frontmatter(path: Path, raw: list[str]):
+    """Check frontmatter for YAML syntax issues (e.g. unquoted ': ' in scalars)."""
+    try:
+        import yaml  # type: ignore
+
+        try:
+            yaml.safe_load("\n".join(raw))
+        except yaml.YAMLError as exc:
+            err(path, f"invalid YAML frontmatter: {exc}")
+        return
+    except ImportError:
+        pass
+    for i, line in enumerate(raw, 2):
+        if line.lstrip().startswith("#") or not line.strip():
+            continue
+        m = re.match(r"^[A-Za-z][\w-]*:\s*(.+)$", line)
+        if m:
+            val = m.group(1).strip()
+            if val and val[0] not in ("'", '"', "[", "{", "|", ">") and ": " in val:
+                err(path, f"line {i}: unquoted ': ' in YAML scalar (quote the value)")
+
+
 def lint_agent(f: Path):
     fm, raw = frontmatter(f)
     if fm is None:
         err(f, "missing or unterminated --- frontmatter")
         return
+    check_yaml_frontmatter(f, raw)
+    if "copilot-model" in fm:
+        warn(f, "use '# copilot-model: ...' comment instead of bare 'copilot-model:' (Copilot warns on unknown fields)")
     if fm.get("name") != f.stem:
         err(f, f"name '{fm.get('name')}' must equal file name '{f.stem}'")
     desc = fm.get("description", "")
@@ -155,8 +180,12 @@ def lint_agent(f: Path):
         warn(f, "no model set")
     else:
         aliases = copilot_aliases()
-        for field in ("model", "copilot-model"):
-            val = fm.get(field)
+        copilot_override = None
+        for line in raw:
+            cm = re.match(r"^#\s*copilot-model:\s*(.*)$", line)
+            if cm:
+                copilot_override = cm.group(1).strip().strip("'\"")
+        for field, val in (("model", model), ("copilot-model", copilot_override or fm.get("copilot-model"))):
             if val and aliases is not None and val != "inherit" and val not in aliases:
                 warn(f, f"{field} '{val}' has no MODEL_MAP entry in bin/copilot-agent-models (Copilot falls back to inherit)")
     if not ({"tools", "disallowedTools"} & fm.keys()) and not any(l.strip().startswith("# tools: all") for l in raw):

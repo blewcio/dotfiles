@@ -42,7 +42,7 @@ Run after changing anything under `ai/` (exit 1 on errors; `--strict` also fails
 - descriptions exist, stay short and say when to use the skill;
 - `references/`, `templates/` and `scripts/` paths in `SKILL.md` exist;
 - no `~/.claude/skills` or bare `/tmp/` paths, `SKILL.md` size, `evals/triggers.md` present;
-- agents set `name`, a short description without `<example>`, valid `model` (and optional `copilot-model`) in `MODEL_MAP`, and `tools`/`disallowedTools` (or `# tools: all` when intended), and every `skills:` entry exists and can be preloaded;
+- agents set `name`, a short description without `<example>`, valid YAML frontmatter, valid `model` (and optional `# copilot-model:` comment) in `MODEL_MAP`, and `tools`/`disallowedTools` (or `# tools: all` when intended), and every `skills:` entry exists and can be preloaded;
 - `ai/CLAUDE.md` holds no iTerm2 text, and `~/.claude/settings.json` auto-approves no `it2` command (local warning).
 
 ## Product Team workflow & `critic`
@@ -53,14 +53,14 @@ Worktree-native 3-agent system (`spec-architect`, `software-developer`, `qa-veri
 ## Agent frontmatter policy
 
 - Every agent sets `model:` deliberately: `opus` for thinkers, architects and deep critics (`spec-architect`, `critic`), `sonnet` for builders and verifiers (`software-developer`, `qa-verifier`).
-- Optional `copilot-model:` overrides which model `bin/copilot-agent-models` maps the agent to in Copilot CLI while keeping `model:` valid for Claude Code (e.g. `copilot-model: codex` routes `critic` and `qa-verifier` to `gpt-5.3-codex` for cross-family verification).
+- Optional `# copilot-model:` comment in frontmatter overrides which model `bin/copilot-agent-models` maps the agent to in Copilot CLI while keeping `model:` valid for Claude Code and avoiding Copilot's unknown-field warning (e.g. `# copilot-model: codex` routes `critic` and `qa-verifier` to `gpt-5.3-codex` for cross-family verification).
 - Every agent lists `tools:` or `disallowedTools:` (least privilege). Only `software-developer` sets `# tools: all`. `spec-architect` gets Read/Write/Edit/Glob/Grep without Bash; `qa-verifier` may Edit only ticket files (stated in its body), never code; `critic` disallows `Write, Edit`.
 - `description:` is one or two sentences saying when to use the agent; no `<example>` blocks, since descriptions are loaded into every session.
 - Agents are thin: role, input, boundaries, a numbered procedure, when to ask Bob, output. A procedure only that agent uses stays in the agent (loaded only when it runs); it moves into a skill only when Bob or another agent needs it too (e.g. `software-developer` preloads `team-next-ticket`). Generic advice the model already knows is left out.
 - Subagents cannot talk to Bob directly: an agent that needs answers (e.g. `spec-architect`) returns its questions, the main session asks and calls it again. Skeleton: `ai/skills/ai-create/templates/agent.md`.
 - `skills:` (YAML list) preloads the **full** skill content at agent start, so list only the core procedure. Without it, an agent loads skills on demand only if `Skill` is in its `tools`. Skills with `disable-model-invocation: true` cannot be preloaded. Also name the skills in the body for CLIs that ignore `skills:`.
 - `disallowedTools:` (applied before `tools`) is the clearer choice for "everything except Write/Edit".
-- `model:` uses Claude Code aliases (`opus`, `sonnet`, `haiku`); `copilot-model:` accepts any alias in `MODEL_MAP` (`opus` → `claude-opus-5.6`, `sonnet` → `claude-sonnet-5.6`, `haiku` → `claude-haiku-5.5`, `fable` → `claude-fable-5.2`, `codex` → `gpt-5.3-codex`). `bin/copilot-agent-models` (run by `deploy.sh`) syncs `~/.copilot/settings.json` (`subagents.agents.<name>.model`) and automatically prunes deleted custom agents while preserving Copilot built-ins (`explore`, `general-purpose`). Close Copilot sessions before running it so Copilot doesn't overwrite `settings.json` on exit. `ai-lint` warns when an agent's `model:` or `copilot-model:` has no `MODEL_MAP` entry. Claude-only fields such as `disallowedTools` make Copilot log a warning and are otherwise ignored.
+- `model:` uses Claude Code aliases (`opus`, `sonnet`, `haiku`); `# copilot-model:` accepts any alias in `MODEL_MAP` (`opus` → `claude-opus-5.6`, `sonnet` → `claude-sonnet-5.6`, `haiku` → `claude-haiku-5.5`, `fable` → `claude-fable-5.2`, `codex` → `gpt-5.3-codex`). `bin/copilot-agent-models` (run by `deploy.sh`) syncs `~/.copilot/settings.json` (`subagents.agents.<name>.model`) and automatically prunes deleted custom agents while preserving Copilot built-ins (`explore`, `general-purpose`). Close Copilot sessions before running it so Copilot doesn't overwrite `settings.json` on exit. `ai-lint` warns when an agent's `model:` or `# copilot-model:` has no `MODEL_MAP` entry. Copilot logs a harmless warning that Claude aliases (`opus`/`sonnet`) aren't available in frontmatter, then applies the mapped model from `~/.copilot/settings.json`.
 
 ## herdr
 

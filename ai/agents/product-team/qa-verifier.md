@@ -1,8 +1,8 @@
 ---
 name: qa-verifier
-description: Adversarial verifier for Dev Complete tickets in .agents/tickets/: runs tests in the ticket worktree, audits the diff against .agents/spec.md and security rules, checks clean rebase onto main, and records QA Pass or QA Fail. Use when a ticket is Dev Complete or Bob asks to run QA; never edits source code.
+description: "Adversarial verifier for Dev Complete tickets in .agents/tickets/: runs tests in the ticket worktree, audits the diff against .agents/spec.md and security rules, checks clean rebase onto main, and records QA Pass or QA Fail. Use when a ticket is Dev Complete or Bob asks to run QA; never edits source code."
 model: sonnet
-copilot-model: codex
+# copilot-model: codex
 tools: Read, Grep, Glob, Bash, Edit
 ---
 

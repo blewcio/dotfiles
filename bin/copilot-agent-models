@@ -23,8 +23,9 @@ AGENT_DIR = DOTFILES / "ai/agents"
 
 # Claude Code alias -> Copilot model ID. Update when new models ship
 # (`copilot help config` lists the IDs under `model`). Agents may also set
-# `copilot-model: <alias>` in frontmatter to route Copilot to a cross-family
-# model (e.g. `codex` for adversarial review) while Claude Code uses `model:`.
+# `# copilot-model: <alias>` in frontmatter comments to route Copilot to a
+# cross-family model (e.g. `codex` for adversarial review) without triggering
+# Copilot's unknown-field warning, while Claude Code uses `model:`.
 MODEL_MAP = {
     "opus": "claude-opus-5.6",
     "sonnet": "claude-sonnet-5.6",
@@ -54,9 +55,14 @@ def agent_models():
             continue
         fields = {}
         for line in lines[1:lines.index("---", 1)]:
-            m = re.match(r"^(name|model|copilot-model):\s*(.*)$", line)
+            m = re.match(r"^(?:name|model):\s*(.*)$", line)
             if m:
-                fields[m.group(1)] = m.group(2).strip().strip("'\"")
+                key = line.split(":", 1)[0].strip()
+                fields[key] = m.group(1).strip().strip("'\"")
+            else:
+                cm = re.match(r"^#\s*copilot-model:\s*(.*)$", line)
+                if cm:
+                    fields["copilot-model"] = cm.group(1).strip().strip("'\"")
         yield fields.get("name", f.stem), fields.get("copilot-model") or fields.get("model", "")
 
 
