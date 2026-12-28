@@ -11,30 +11,35 @@ status=0
 # apt Packages (Debian/Ubuntu)
 # ============================================
 
-if command -v apt-get >/dev/null 2>&1; then
-  # Check if at least some key packages are missing (gawk and make are needed by ble.sh)
-  missing_packages=0
-  for pkg in tmux bat fzf ripgrep gawk make; do
-    if ! dpkg -l 2>/dev/null | grep -q "^ii  $pkg "; then
-      missing_packages=1
-      break
-    fi
-  done
+install_packages() {
+  if [ "$(id -u)" = 0 ]; then
+    bash "$SCRIPT_DIR/debian-packages.sh" "$1"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo bash "$SCRIPT_DIR/debian-packages.sh" "$1"
+  else
+    echo "sudo is not available. As root run: apt install sudo && usermod -aG sudo $(id -un)"
+    echo "Then log in again and rerun ./deploy.sh"
+    return 1
+  fi
+}
 
-  if [ $missing_packages -eq 1 ]; then
+if command -v apt-get >/dev/null 2>&1; then
+  missing="$(bash "$SCRIPT_DIR/debian-packages.sh" --minimal --missing)"
+
+  if [ -n "$missing" ]; then
     echo ""
-    echo "Linux packages (linux/Debianfile) can be installed via:"
+    echo "$(echo "$missing" | wc -l | tr -d ' ') CLI packages from linux/Debianfile are not installed. Install:"
     echo "  1. CLI tools"
     echo "  2. Full: CLI tools and GUI apps"
     read -r -p "Choose installation profile (1/2) or skip (n): " choice
 
     case "$choice" in
-      1) sudo bash "$SCRIPT_DIR/debian-packages.sh" --minimal || status=1 ;;
-      2) sudo bash "$SCRIPT_DIR/debian-packages.sh" --full || status=1 ;;
+      1) install_packages --minimal || status=1 ;;
+      2) install_packages --full || status=1 ;;
       *) echo "Skipping Linux package installation" ;;
     esac
   else
-    echo "Key Linux packages already installed - skipping"
+    echo "All CLI packages already installed (GUI apps: sudo linux/debian-packages.sh --full)"
   fi
 else
   echo "Non-Debian system detected - skipping apt package installation"

@@ -133,7 +133,7 @@ provision_tools() {
   pv_recorded_submodules "$DOTFILES_DIR"
 
   echo "Tools:"
-  if [[ "$SHELL" == *zsh ]]; then
+  if [[ "$LOGIN_SHELL" == *zsh ]]; then
     git_tool Antidote "$HOME/.antidote" --depth=1 https://github.com/mattmc3/antidote.git
   fi
 
@@ -144,7 +144,7 @@ provision_tools() {
 # Tools that need packages from the platform step (gawk, make, uv)
 provision_after_packages() {
   # ble.sh: Linux with bash only (macOS uses zsh)
-  if [ "$(uname)" != Darwin ] && [[ "$SHELL" == *bash ]]; then
+  if [ "$(uname)" != Darwin ] && [[ "$LOGIN_SHELL" == *bash ]]; then
     if [ -d "$HOME/.local/share/blesh" ]; then
       ld_ok
     elif ! command -v gawk >/dev/null 2>&1; then
@@ -154,6 +154,11 @@ provision_after_packages() {
     else
       ld_fail "could not install ble.sh"
     fi
+  fi
+
+  if [ "$(uname)" = Linux ]; then
+    pv_install_herdr
+    pv_install_uv
   fi
 
   pv_visidata
@@ -318,10 +323,19 @@ provision_post() {
 }
 
 if [ "$provision" = 1 ] && [ "$LD_MODE" = apply ]; then
-  provision_tools
+  LOGIN_SHELL="$SHELL"
   case "$(uname)" in
-    Darwin) provision_macos ;;
-    Linux) provision_linux ;;
+    Darwin)
+      provision_tools
+      provision_macos
+      ;;
+    Linux)
+      # Packages first: the downloads need curl, and the shell tools depend on zsh
+      PATH="$HOME/.local/bin:$PATH"
+      provision_linux
+      pv_default_zsh
+      provision_tools
+      ;;
   esac
   provision_after_packages
 fi

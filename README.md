@@ -15,6 +15,19 @@ Personal dotfiles repository for managing shell configurations, application sett
 
 ### First Time Setup on a New Computer
 
+#### Linux quick start
+
+On a fresh Debian or Ubuntu, as a user with `sudo`; no SSH key or other package is needed:
+
+```bash
+sudo apt update && sudo apt install -y git
+git clone https://github.com/blewcio/dotfiles.git ~/dotfiles && ~/dotfiles/deploy.sh
+```
+
+`deploy.sh` installs the packages, offers to switch to zsh, adds herdr and uv, and links the config. Log out and back in afterwards. When git asks for a GitHub login for the `private` submodule, press Enter to skip it, or set up SSH first (below) and run `git config submodule.private.url git@github.com:blewcio/private.git` before deploying.
+
+The SSH setup below is only needed to push changes or to fetch `private`.
+
 #### 1. Configure GitHub Account
 
 Before cloning this repository, set up Git and SSH access to GitHub:

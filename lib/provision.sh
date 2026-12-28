@@ -24,6 +24,98 @@ pv_find_uv() {
   return 1
 }
 
+# Release binaries that Debian/Ubuntu do not package. To bump: take the version and the SHA-256
+# digests from the GitHub release page.
+# shellcheck disable=SC2034 # the digests are read by name: PV_*_SHA_<arch>
+{
+  PV_HERDR_VERSION=v0.9.5
+  PV_HERDR_SHA_x86_64=14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d
+  PV_HERDR_SHA_aarch64=17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c
+  PV_UV_VERSION=0.14.0
+  PV_UV_SHA_x86_64=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+  PV_UV_SHA_aarch64=8c02faed8eca1fba99194a9ee56c4795ff78d894bb28559cc2898257d7a88fef
+}
+
+# pv_arch: machine name as used in release assets; fails on unsupported ones
+pv_arch() {
+  case "$(uname -m)" in
+    x86_64 | amd64) echo x86_64 ;;
+    aarch64 | arm64) echo aarch64 ;;
+    *) return 1 ;;
+  esac
+}
+
+# An existing herdr is left alone; it updates itself with "herdr update"
+pv_install_herdr() {
+  local arch sha
+  if command -v herdr >/dev/null 2>&1; then
+    ld_ok
+    return 0
+  fi
+  arch="$(pv_arch)" || { ld_skip "herdr: no release for $(uname -m)"; return 0; }
+  sha="PV_HERDR_SHA_$arch"
+  if pv_fetch "https://github.com/herdrdev/herdr/releases/download/$PV_HERDR_VERSION/herdr-linux-$arch" \
+    "$HOME/.local/bin/herdr" 755 "${!sha}"; then
+    ld_changed installed "herdr $PV_HERDR_VERSION (verified)"
+  else
+    ld_fail "could not install herdr"
+  fi
+}
+
+pv_install_uv() {
+  local arch sha asset tmp name status=0
+  if pv_find_uv >/dev/null; then
+    ld_ok
+    return 0
+  fi
+  arch="$(pv_arch)" || { ld_skip "uv: no release for $(uname -m)"; return 0; }
+  sha="PV_UV_SHA_$arch"
+  asset="uv-$arch-unknown-linux-gnu"
+  tmp="$(pv_tmpdir)" || { ld_fail "could not install uv"; return 0; }
+  if pv_fetch "https://github.com/astral-sh/uv/releases/download/$PV_UV_VERSION/$asset.tar.gz" \
+    "$tmp/uv.tar.gz" 644 "${!sha}" && tar -xzf "$tmp/uv.tar.gz" -C "$tmp" && mkdir -p "$HOME/.local/bin"; then
+    for name in uvx uv; do
+      install -m 755 "$tmp/$asset/$name" "$HOME/.local/bin/$name" || status=1
+    done
+  else
+    status=1
+  fi
+  rm -rf "$tmp"
+  if [ "$status" = 0 ]; then ld_changed installed "uv $PV_UV_VERSION (verified)"
+  else ld_fail "could not install uv"; fi
+}
+
+# Login shell from the user database: $SHELL stays stale until the next login
+pv_login_shell() {
+  local shell=""
+  command -v getent >/dev/null 2>&1 && shell="$(getent passwd "$(id -un)" | cut -d: -f7)"
+  echo "${shell:-$SHELL}"
+}
+
+# Offer zsh as the login shell and set LOGIN_SHELL to the result
+pv_default_zsh() {
+  local zsh
+  LOGIN_SHELL="$(pv_login_shell)"
+  [[ "$LOGIN_SHELL" == *zsh ]] && { ld_ok; return 0; }
+  zsh="$(command -v zsh)" || { ld_skip "zsh is not installed, login shell unchanged"; return 0; }
+  pv_confirm "Make zsh your default shell?" || { ld_skip "login shell stays $LOGIN_SHELL"; return 0; }
+  if pv_as_root chsh -s "$zsh" "$(id -un)"; then
+    LOGIN_SHELL="$zsh"
+    ld_changed changed "login shell to $zsh (log out and back in)"
+  else
+    ld_fail "could not change the login shell (chsh -s $zsh)"
+  fi
+}
+
+pv_as_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"
+  elif command -v sudo >/dev/null 2>&1; then sudo "$@"
+  else
+    echo "    sudo is not available; as root: apt install sudo && usermod -aG sudo $(id -un), then log in again" >&2
+    return 1
+  fi
+}
+
 pv_uv_has_visidata() { "$1" tool list 2>/dev/null | grep -q '^visidata '; }
 
 pv_uv_install_visidata() {

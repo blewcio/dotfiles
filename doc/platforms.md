@@ -19,9 +19,10 @@ VisiData is not in the Brewfile: `deploy.sh --provision` installs it as a uv too
 
 ## Linux (`linux/`, Debian/Ubuntu)
 
-- **`linux-install.sh`** (called by `deploy.sh`): if key packages (tmux, bat, fzf, ripgrep, gawk, make) are missing, offers the CLI or full profile. Links `fdfind`/`batcat` as `fd`/`bat` in `~/.local/bin` without overwriting.
-- **`debian-packages.sh [--minimal|--full] [--list]`**: installs from **`Debianfile`**, the single APT inventory (`@profile cli` / `@profile full`, `a|b` = alternative names). Keep it in step with the Brewfile.
-- Not in Debian's archive: `uv` (install it yourself for VisiData). `gitleaks`, `eza` and `du-dust` need Debian 13 or newer.
+- **`linux-install.sh`** (called by `deploy.sh`): if any CLI-profile package is missing, offers the CLI or full profile. Uses `sudo` (not needed as root). Links `fdfind`/`batcat` as `fd`/`bat` in `~/.local/bin` without overwriting.
+- **`debian-packages.sh [--minimal|--full] [--list|--missing]`**: installs from **`Debianfile`**, the single APT inventory (`@profile cli` / `@profile full`, `a|b` = alternative names). Keep it in step with the Brewfile.
+- **herdr and uv** are not apt packages: `deploy.sh` downloads pinned releases into `~/.local/bin` and verifies their SHA-256. To bump them, edit the versions and digests in `lib/provision.sh`. An existing install is left alone (`herdr update`, `uv self update` do not apply to the pinned `uv` binary).
+- `gitleaks`, `eza` and `du-dust` are missing from some Debian/Ubuntu releases; only missing core tools fail the run.
 
 ## Cross-platform rules
 

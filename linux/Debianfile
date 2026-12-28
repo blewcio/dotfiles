@@ -13,6 +13,10 @@
 # ===== Basic Terminal Tools =====
 tmux                    # Terminal multiplexer
 git                     # Version control
+git-delta               # Diff pager used by the git config
+zsh                     # Shell
+ca-certificates         # HTTPS downloads
+python3                 # Used by deploy helpers
 gawk                    # Needed to build ble.sh
 make                    # Needed to build ble.sh
 wget                    # Download utility
@@ -25,7 +29,6 @@ tealdeer                # tldr client (simplified man pages)
 gitleaks                # Secret scanner for the git pre-commit hook (Debian 13+)
 
 # Git enhancements (manual installation required)
-# git-delta             # Syntax highlighting (cargo install git-delta)
 # lazygit               # Terminal UI for git (github.com/jesseduffield/lazygit)
 
 # ===== Search & Navigation =====
@@ -96,7 +99,7 @@ peco                    # Interactive filtering
 poppler-utils           # PDF utilities (pdftotext, etc.)
 
 # Python tools are not apt packages here:
-# visidata              # uv tool with xlrd/openpyxl, installed by deploy.sh (needs uv)
+# visidata              # uv tool with xlrd/openpyxl; deploy.sh installs uv and VisiData
 # csvkit                # uv tool install csvkit
 
 # Cargo-based data tools

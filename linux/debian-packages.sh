@@ -3,10 +3,11 @@
 # Debian/Ubuntu Package Installation Script
 # Installs the packages listed in Debianfile (the APT counterpart of mac/Brewfile)
 #
-# Usage: sudo ./debian-packages.sh [--minimal|--full] [--list]
+# Usage: sudo ./debian-packages.sh [--minimal|--full] [--list|--missing]
 #   --minimal  CLI profile
 #   --full     CLI and GUI profiles (default)
 #   --list     Only print the packages of the chosen profile
+#   --missing  Only print those not installed (no root needed)
 #
 # Exits 1 if a core package could not be installed.
 
@@ -18,12 +19,13 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
-profile=full list=0
+profile=full list=0 missing=0
 for arg in "$@"; do
   case "$arg" in
     --minimal) profile=cli ;;
     --full) profile=full ;;
     --list) list=1 ;;
+    --missing) missing=1 ;;
     *) echo "Unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -46,22 +48,40 @@ if [ "$list" = 1 ]; then
   exit 0
 fi
 
+is_installed() {
+  [ "$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null)" = "install ok installed" ]
+}
+
+if [ "$missing" = 1 ]; then
+  for entry in "${packages[@]}"; do
+    IFS='|' read -r -a alternatives <<<"$entry"
+    found=0
+    for package in "${alternatives[@]}"; do
+      ! is_installed "$package" || found=1
+    done
+    [ "$found" = 1 ] || echo "$entry"
+  done
+  exit 0
+fi
+
 if [ "$(id -u)" -ne 0 ]; then
   echo -e "${RED}Please run with sudo${NC}"
   exit 1
 fi
 
 echo -e "${GREEN}Installing the $profile profile from Debianfile${NC}"
+# No configuration dialogs (e.g. iperf3 asks whether to run as a daemon)
+export DEBIAN_FRONTEND=noninteractive
 apt update || exit 1
 
 # Only missing core tools make the script fail
-CORE_PACKAGES=" tmux git curl fzf ripgrep bat fd-find "
+CORE_PACKAGES=" tmux git curl zsh fzf ripgrep bat fd-find "
 FAILED_PACKAGES=()
 core_failed=0
 
 # Succeeds if the package is installed or apt can install it
 install_package() {
-  if dpkg -l | grep -q "^ii  $1 "; then
+  if is_installed "$1"; then
     echo -e "${GREEN}✓${NC} $1 already installed"
   elif apt install -y "$1" 2>/dev/null; then
     echo -e "${GREEN}✓${NC} $1 installed"
@@ -95,8 +115,7 @@ fi
 
 echo ""
 echo -e "${YELLOW}Not installed from apt; add by hand if wanted:${NC}"
-echo "  uv:       https://docs.astral.sh/uv/ (then deploy.sh --provision installs VisiData)"
 echo "  Cargo:    bandwhich bottom jless choose viu yazi-fm (https://rustup.rs)"
-echo "  Releases: git-delta lazygit fastfetch duf"
+echo "  Releases: lazygit fastfetch duf"
 echo "  GUI:      brave slack obsidian sublime-text"
 exit "$core_failed"

@@ -194,8 +194,9 @@ case "$3" in chromium|$BROKEN) exit 1 ;; esac'
 test_linux_install() {
   new
   stub apt-get 'exit 0'
-  stub dpkg 'exit 0'
+  stub dpkg-query 'exit 1'
   stub sudo 'echo "sudo $*" >>"$BOX/calls.log"'
+  stub id 'echo 1000'
   stub fdfind 'exit 0'
   stub batcat 'exit 0'
   mkdir -p "$home/.local/bin"
@@ -204,6 +205,50 @@ test_linux_install() {
   check "choice 2 installs the full profile" "0:sudo bash $repo/linux/debian-packages.sh --full;" "$?:$(calls)"
   check "Debian names get the usual ones without overwriting" "$stubs/fdfind:mine" \
     "$(readlink "$home/.local/bin/fd"):$(cat "$home/.local/bin/bat")"
+
+  : >"$log"
+  stub dpkg-query 'printf "install ok installed"'
+  boxed bash "$repo/linux/linux-install.sh" </dev/null >"$box/out" 2>&1
+  check "a complete CLI profile needs no sudo" "0:" "$?:$(calls)"
+}
+
+# Call a provision.sh function interactively; stdin answers prompts
+provision() {
+  boxed bash -c '. "$1/lib/links.sh"; . "$1/lib/provision.sh"; LD_INTERACTIVE=1; eval "$2"' \
+    test "$repo" "$1" >"$box/out" 2>&1
+}
+
+test_release_binaries() {
+  new
+  stub uname 'echo x86_64'
+  stub curl 'while [ $# -gt 1 ]; do [ "$1" = -o ] && echo binary >"$2"; shift; done'
+  provision pv_install_herdr
+  check "a herdr download with a wrong checksum is rejected" "no:yes" \
+    "$([ -e "$home/.local/bin/herdr" ] && echo yes || echo no):$(out_has 'SHA-256 mismatch')"
+  provision 'PV_HERDR_SHA_x86_64=$(echo binary | pv_sha256 /dev/stdin); pv_install_herdr'
+  check "a verified herdr is installed executable" "yes" "$([ -x "$home/.local/bin/herdr" ] && echo yes)"
+
+  mkdir -p "$box/asset/uv-x86_64-unknown-linux-gnu"
+  echo uv >"$box/asset/uv-x86_64-unknown-linux-gnu/uv"
+  echo uvx >"$box/asset/uv-x86_64-unknown-linux-gnu/uvx"
+  tar -czf "$box/uv.tar.gz" -C "$box/asset" uv-x86_64-unknown-linux-gnu
+  stub curl 'while [ $# -gt 1 ]; do [ "$1" = -o ] && cp "$BOX/uv.tar.gz" "$2"; shift; done'
+  # pv_find_uv also looks in system prefixes, which a developer machine may have
+  provision 'pv_find_uv() { return 1; }; PV_UV_SHA_x86_64=$(pv_sha256 "$BOX/uv.tar.gz"); pv_install_uv'
+  check "uv and uvx are unpacked from the verified archive" "uv:uvx" \
+    "$(cat "$home/.local/bin/uv"):$(cat "$home/.local/bin/uvx")"
+}
+
+test_default_shell() {
+  new
+  stub id '[ "$1" = -un ] && echo me || echo 1000'
+  stub getent 'echo "me:x:1000:1000::/home/me:/bin/bash"'
+  stub zsh 'exit 0'
+  stub sudo 'echo "sudo $*" >>"$BOX/calls.log"'
+  echo n | provision 'pv_default_zsh; echo "shell=$LOGIN_SHELL"'
+  check "declining keeps the login shell" ":yes" "$(calls):$(out_has shell=/bin/bash)"
+  echo y | provision 'pv_default_zsh; echo "shell=$LOGIN_SHELL"'
+  check "accepting switches to zsh" "sudo chsh -s $stubs/zsh me;:yes" "$(calls):$(out_has "shell=$stubs/zsh")"
 }
 
 test_container_report() {
@@ -248,7 +293,7 @@ test_tmux_colours() {
   (cd "$box" && boxed tmux -S s kill-server 2>/dev/null)
 }
 
-for suite in git_without_delta pre_commit visidata debian_profiles linux_install container_report tmux_colours; do
+for suite in git_without_delta pre_commit visidata debian_profiles linux_install release_binaries default_shell container_report tmux_colours; do
   "test_$suite"
 done
 
